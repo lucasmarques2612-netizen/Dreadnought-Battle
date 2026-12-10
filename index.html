@@ -481,7 +481,7 @@
     beep(660,0.12,'sine',0.07); updateHUD();
   }
 
-  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'] };
+  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, turretAngle:-Math.PI/2, recoil:0, lastFireAt:0, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'] };
   let cam={x:0,y:0};
   let camZoom=1.08, shootingStar=null, starTimer=4;
   let wave=1, waveState='combat', waveTimer=0, enemiesLeftToSpawn=0, spawnTimer=0;
@@ -762,7 +762,7 @@
 
   // ---------- Fluxo ----------
   function resetGame(){
-    player.x=0;player.y=0;player.vx=0;player.vy=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.radius=15;camZoom=1.08; _treeSig=''; sysDmg=0; boostCur=1;
+    player.x=0;player.y=0;player.vx=0;player.vy=0;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.radius=15;camZoom=1.08; _treeSig=''; sysDmg=0; boostCur=1;
     destroyed.clear(); chunks.clear();
     [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>o.active=false);
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
@@ -812,28 +812,32 @@
     if(spd>maxSpd){ player.vx=player.vx/spd*maxSpd; player.vy=player.vy/spd*maxSpd; }
     player.x+=player.vx*dt; player.y+=player.vy*dt;
     sysDmg=Math.max(0, sysDmg - dt*7); // sistemas se recuperam devagar
+    player.recoil=Math.max(0, player.recoil - 60*dt); // recuo do canhão volta devagar
     if(spd>20) spawnParticles(player.x-Math.cos(player.angle)*(player.radius+4), player.y-Math.sin(player.angle)*(player.radius+4), boost>1?'#ffd23f':'#38e1ff', Math.max(1,Math.round(shipScale())), 22+shipScale()*8);
     if(player.hp/player.maxHp<0.25 && Math.random()<dt*8){ spawnSmoke(player.x,player.y,1); spawnParticles(player.x,player.y,'#ffb347',1,40); } // casco crítico: fumaça e faíscas contínuas
 
-    // Mira: mouse (desktop) ou movimento / inimigo próximo (mobile)
+    // Mira automática: o canhão mira sozinho no inimigo mais próximo (até 650px) em todas as plataformas
     const isCoarse = window.matchMedia('(pointer:coarse)').matches;
-    if(isCoarse){
-      let best=null,bd=1e12; enemies.forEach(e=>{ if(!e.active) return; const d=dist2(e.x,e.y,player.x,player.y); if(d<bd){bd=d;best=e;} });
-      const _tf=Math.max(0.65, 1-(player.tier-1)*0.04), _maxTurn=2.2*_tf;
-      const _turnTo=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.angle), Math.cos(ta-player.angle)); player.angle+=clamp(diff,-_maxTurn*dt,_maxTurn*dt); };
-      if(best && bd<520*520) _turnTo(Math.atan2(best.y-player.y,best.x-player.x));
-      else if(spd>30) _turnTo(Math.atan2(player.vy,player.vx));
-    } else {
-      player.angle=Math.atan2((cam.y+mouse.y/camZoom)-player.y,(cam.x+mouse.x/camZoom)-player.x);
-    }
+    const _hullTf=Math.max(0.7, 1-(player.tier-1)*0.03), _hullTurn=1.6*_hullTf;
+    const _turnHull=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.angle), Math.cos(ta-player.angle)); player.angle+=clamp(diff,-_hullTurn*dt,_hullTurn*dt); };
+    const _turnTurret=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.turretAngle), Math.cos(ta-player.turretAngle)); player.turretAngle+=clamp(diff,-6*dt,6*dt); };
+    let _aimAngle=player.angle, _autoTarget=null, _bd=1e12;
+    enemies.forEach(e=>{ if(!e.active) return; const d=dist2(e.x,e.y,player.x,player.y); if(d<_bd){_bd=d;_autoTarget=e;} });
+    if(_autoTarget && _bd<650*650) _aimAngle=Math.atan2(_autoTarget.y-player.y,_autoTarget.x-player.x); // inimigo perto: prioridade sobre o mouse
+    else if(isCoarse){ if(spd>30) _aimAngle=Math.atan2(player.vy,player.vx); }
+    else _aimAngle=Math.atan2((cam.y+mouse.y/camZoom)-player.y,(cam.x+mouse.x/camZoom)-player.x); // sem inimigo: mouse (desktop)
+    if(isCoarse){ if(spd>30) _turnHull(Math.atan2(player.vy,player.vx)); } // casco segue o movimento, devagar
+    else _turnHull(_aimAngle); // casco vira devagar em direção à mira — não gira na hora
+    _turnTurret(_aimAngle); // canhão mira automático no inimigo mesmo com o casco atrasado
 
     // Tiro
     const wantFire = mouse.down || keys['space'] || firingMobile;
     if(wantFire && time*1000 - player.lastShot > player.fireRate){
-      player.lastShot=time*1000;
-      const _bo=player.radius+8;
-      fireBullet(bullets, player.x+Math.cos(player.angle)*_bo, player.y+Math.sin(player.angle)*_bo, player.angle+(Math.random()-0.5)*0.03, 720, player.damage, true);
-      if(player.tier>=4){ fireBullet(bullets, player.x+Math.cos(player.angle)*_bo-Math.sin(player.angle)*player.radius*0.55, player.y+Math.sin(player.angle)*_bo+Math.cos(player.angle)*player.radius*0.55, player.angle+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); fireBullet(bullets, player.x+Math.cos(player.angle)*_bo+Math.sin(player.angle)*player.radius*0.55, player.y+Math.sin(player.angle)*_bo-Math.cos(player.angle)*player.radius*0.55, player.angle+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); }
+      player.lastShot=time*1000; player.lastFireAt=time*1000;
+      player.recoil=Math.min(10, 7*shipScale()); // recuo do canhão ao atirar
+      const _bo=player.radius+8, _ta=player.turretAngle;
+      fireBullet(bullets, player.x+Math.cos(_ta)*_bo, player.y+Math.sin(_ta)*_bo, _ta+(Math.random()-0.5)*0.03, 720, player.damage, true);
+      if(player.tier>=4){ fireBullet(bullets, player.x+Math.cos(_ta)*_bo-Math.sin(_ta)*player.radius*0.55, player.y+Math.sin(_ta)*_bo+Math.cos(_ta)*player.radius*0.55, _ta+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); fireBullet(bullets, player.x+Math.cos(_ta)*_bo+Math.sin(_ta)*player.radius*0.55, player.y+Math.sin(_ta)*_bo-Math.cos(_ta)*player.radius*0.55, _ta+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); }
       beep(880,0.05,'square',0.028);
     }
     // Escudo regenera fora de combate recente
@@ -1056,9 +1060,23 @@
       // Arte oficial transparente tem prioridade; o sprite procedural é só reserva enquanto o PNG carrega
       if(!drawShipArt(artImg, px2, py2, player.angle, worldH)) drawSprite(spr, px2, py2, player.angle, worldW);
       drawHullDamage(px2, py2, worldW, worldH, player.angle, clamp(player.hp/player.maxHp,0,1), 7);
-      // luzes piscantes de navegação (escala: no nível máximo parecem janelas de uma cidade)
-      if(Math.floor(time*2.4)%2===0){ ctx.fillStyle='#ff4d6d'; ctx.fillRect(px2-Math.sin(player.angle)*worldW*0.34-2, py2+Math.cos(player.angle)*worldW*0.34-2, 4,4); }
-      ctx.fillStyle='#3dff9a'; ctx.fillRect(px2+Math.sin(player.angle)*worldW*0.34-2, py2-Math.cos(player.angle)*worldW*0.34-2, 4,4);
+      // Canhões da torre: giram independentes do casco e recuam ao atirar
+      (function(){
+        const bl=worldH*0.22, bw=3, rec=player.recoil;
+        const bx=px2+Math.cos(player.turretAngle)*(worldH*0.36-rec), by=py2+Math.sin(player.turretAngle)*(worldH*0.36-rec);
+        const offs = player.tier>=4 ? [-worldW*0.10, worldW*0.10, -worldW*0.28, worldW*0.28] : [-worldW*0.10, worldW*0.10];
+        ctx.save(); ctx.translate(bx,by); ctx.rotate(player.turretAngle);
+        offs.forEach(oy=>{
+          ctx.fillStyle='#2b3242'; ctx.fillRect(-bl*0.35, oy-bw/2, bl, bw);
+          ctx.fillStyle='#ffd23f'; ctx.fillRect(bl*0.55, oy-1, 3, 2); // ponta dourada do canhão
+        });
+        ctx.restore();
+      })();
+      // luzes de navegação fixas e discretas (sem piscar): vermelha à esquerda, verde à direita
+      ctx.globalAlpha=0.65;
+      ctx.fillStyle='#ff4d6d'; ctx.beginPath(); ctx.arc(px2-Math.sin(player.angle)*worldW*0.34, py2+Math.cos(player.angle)*worldW*0.34, 2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle='#3dff9a'; ctx.beginPath(); ctx.arc(px2+Math.sin(player.angle)*worldW*0.34, py2-Math.cos(player.angle)*worldW*0.34, 2, 0, Math.PI*2); ctx.fill();
+      ctx.globalAlpha=1;
       if(player.shield>2){ ctx.strokeStyle='rgba(56,225,255,'+(0.25+0.35*(player.shield/player.maxShield))+')'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px2,py2, worldH*0.62+Math.sin(time*4)*2,0,Math.PI*2); ctx.stroke(); }
       // nome da nave sob a nave (reforça a evolução)
       ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='800 '+(11/camZoom+3)+'px system-ui'; ctx.textAlign='center'; ctx.fillText(currentShip().name+' • Tier '+player.tier+' • '+shipScale().toFixed(2)+'×', px2, py2+worldH*0.68+16);
