@@ -261,7 +261,7 @@
           <span class="kbd">P</span><span>pausar</span>
         </div>
         <p style="font-size:12.5px;color:var(--muted);margin-top:12px">📱 No celular: joystick esquerdo move, botão vermelho atira (mira automática no inimigo mais perto).</p>
-        <div style="font-size:10px;color:var(--muted);margin-top:8px">Versão 10/12 09:48 -03</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:8px">Versão 10/12 10:02 -03</div>
         <button class="btn-primary" id="startBtn">▶ Começar a jogar</button>
       </div>
     </div>
@@ -337,7 +337,7 @@
       <button class="small-btn" id="fsBtn">⛶ Tela cheia</button>
       <button class="small-btn" id="debugBtn">🔧 Debug</button>
     </div>
-    <span style="font-size:10px;color:var(--muted)">v 10/12 09:48 -03</span>
+    <span style="font-size:10px;color:var(--muted)">v 10/12 10:02 -03</span>
   </footer>
 </div>
 
@@ -566,7 +566,7 @@
     player.shipFile=id; player.tier=sh.tier; player.evo=sh.tier-1;
     player.maxHp=sh.hp; player.hp=sh.hp; player.maxShield=sh.shield; player.shield=sh.shield;
     player.speed=sh.speed; player.damage=sh.damage; player.fireRate=sh.fireRate;
-    player.radius=15*sh.scale*(1+(sh.tier-1)*0.06); player.dmgSpots=[]; // casco novo, sem marcas de dano
+    player.radius=15*sh.scale*(1+(sh.tier-1)*0.06); player.dmgSpots=[]; resetDmgCanvas(id); // casco novo, sem marcas de dano (a arte danificada é reconstruída limpa)
     initSlotCannons(); // slots da nova nave: só S1 fica com o canhão principal; demais slots começam vazios
     if(announce && (wasTier!==sh.tier || wasId!==id)){
       const f=$('evolveFlash'); f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
@@ -696,30 +696,35 @@
   function addPlayerDmgSpot(x,y,kind,cal){
     const sz=shipWorldSize(), loc=worldToShipLocal(x,y,player.x,player.y,player.angle,sz.w,sz.h), sev=kind||1;
     const calF=cal?clamp(0.6+cal/120,0.6,3):1;
-    addDmgSpot(player.dmgSpots, 24, loc.lx, loc.ly, sz.h*(0.035+0.015*sev)*(sev===3?0.55*calF:calF), sev, sev===2 ? 4+Math.random()*2 : 0);
+    const r=sz.h*(0.035+0.015*sev)*(sev===3?0.55*calF:calF);
+    addDmgSpot(player.dmgSpots, 24, loc.lx, loc.ly, r, sev, sev===2 ? 4+Math.random()*2 : 0);
+    const img=SHIP_ART_BY_ID[player.shipFile], c=getPlayerDmgCanvas(); // fura o buraco real na arte (raio em pixels da arte)
+    if(img&&img.naturalHeight&&c) punchHoleCanvas(c, loc.lx, loc.ly, r*img.naturalHeight/sz.h, sev);
   }
   function addShipDmgSpot(e,x,y,kind,cal){
     if(!e.dmgSpots) e.dmgSpots=[];
     const w=(e.capSize||165)*0.6, h=e.capSize||165, loc=worldToShipLocal(x,y,e.x,e.y,e.hullAngle||0,w,h), sev=kind||1;
     const calF=cal?clamp(0.6+cal/120,0.6,3):1;
-    addDmgSpot(e.dmgSpots, 12, loc.lx, loc.ly, h*(0.035+0.015*sev)*(sev===3?0.55*calF:calF), sev, sev===2 ? 4+Math.random()*2 : 0);
+    const r=h*(0.035+0.015*sev)*(sev===3?0.55*calF:calF);
+    addDmgSpot(e.dmgSpots, 12, loc.lx, loc.ly, r, sev, sev===2 ? 4+Math.random()*2 : 0);
+    const img=SHIP_ART_BY_ID[e.artId||'tier3-ship1'], c=getCapitalDmgCanvas(e); // fura o buraco real na arte do capital
+    if(img&&img.naturalHeight&&c) punchHoleCanvas(c, loc.lx, loc.ly, r*img.naturalHeight/h, sev);
   }
-  // Treliça em losango (armação interna exposta, estilo SOLFALL) dentro do clip atual; x0,y0,x1,y1 = caixa a cobrir
-  function drawDiamondLattice(x0,y0,x1,y1,step,lw){
-    ctx.strokeStyle='rgba(70,60,50,0.95)'; ctx.lineWidth=lw;
-    for(let c=y0-x1;c<=y1-x0;c+=step){ ctx.beginPath(); ctx.moveTo(x0, x0+c); ctx.lineTo(x1, x1+c); ctx.stroke(); }
-    for(let c=y0+x0;c<=y1+x1;c+=step){ ctx.beginPath(); ctx.moveTo(x0, -x0+c); ctx.lineTo(x1, -x1+c); ctx.stroke(); }
+  // Treliça em losango (armação interna exposta, estilo SOLFALL) dentro do clip atual; x0,y0,x1,y1 = caixa a cobrir; g = contexto (tela principal ou canvas da arte danificada)
+  function drawDiamondLatticeCtx(g,x0,y0,x1,y1,step,lw){
+    g.strokeStyle='rgba(70,60,50,0.95)'; g.lineWidth=lw;
+    for(let c=y0-x1;c<=y1-x0;c+=step){ g.beginPath(); g.moveTo(x0, x0+c); g.lineTo(x1, x1+c); g.stroke(); }
+    for(let c=y0+x0;c<=y1+x1;c+=step){ g.beginPath(); g.moveTo(x0, -x0+c); g.lineTo(x1, -x1+c); g.stroke(); }
   }
-  // Desenha as marcas de dano persistentes sobre o casco (giram junto com a nave); sem shadowBlur
+  function drawDiamondLattice(x0,y0,x1,y1,step,lw){ drawDiamondLatticeCtx(ctx,x0,y0,x1,y1,step,lw); }
+  // O buraco e a treliça agora ficam NA ARTE (punchHoleCanvas); aqui só restam o brilho quente de um impacto novo (~2s) e o fogo persistente tremeluzindo
   function drawDmgSpots(x,y,worldW,worldH,angle,spots){
     if(!spots || !spots.length) return;
     ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2);
     for(const s of spots){
       const ox=s.lx*worldW, oy=s.ly*worldH, r=Math.max(2,s.r);
-      ctx.fillStyle='rgba(8,6,5,0.85)'; ctx.beginPath(); ctx.arc(ox,oy,r,0,Math.PI*2); ctx.fill(); // queimadura escura
       const fresh=clamp(1-s.age/2,0,1);
       if(fresh>0){ ctx.strokeStyle='rgba(255,122,26,'+(0.7*fresh)+')'; ctx.lineWidth=Math.max(1,r*0.18); ctx.beginPath(); ctx.arc(ox,oy,r*0.9,0,Math.PI*2); ctx.stroke(); } // borda laranja enquanto fresca
-      if(s.sev>=2){ ctx.save(); ctx.beginPath(); ctx.arc(ox,oy,r*0.85,0,Math.PI*2); ctx.clip(); drawDiamondLattice(ox-r,oy-r,ox+r,oy+r, Math.max(2.5,r*0.45), Math.max(1,r*0.08)); ctx.restore(); } // armação interna exposta
       if(s.fire>0){ const fl=0.6+0.4*Math.sin(time*13+s.lx*40+s.ly*30); ctx.fillStyle='rgba(255,'+Math.floor(140+60*fl)+',40,'+(0.75*fl)+')'; ctx.fillRect(ox-r*0.35, oy-r*0.35, r*0.7, r*0.7); ctx.fillStyle='rgba(255,230,150,0.9)'; ctx.fillRect(ox-r*0.18, oy-r*0.18, r*0.36, r*0.36); } // fogo persistente tremeluzindo
     }
     ctx.restore();
@@ -816,6 +821,32 @@
   const SHIP_MASK_BY_ID={}; // shipFile -> {w,h,alpha} | undefined (ainda sem máscara)
   function buildShipMask(img){ try{ const w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) return null; const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.drawImage(img,0,0); const d=g.getImageData(0,0,w,h).data; const alpha=new Uint8Array(w*h); for(let i=0;i<w*h;i++) alpha[i]=d[i*4+3]; return {w:w,h:h,alpha:alpha}; }catch(e){ return null; } }
   SHIPS.forEach(sh=>{ const im=SHIP_ART_BY_ID[sh.id]; if(im.complete && im.naturalWidth) SHIP_MASK_BY_ID[sh.id]=buildShipMask(im); else im.addEventListener('load', ()=>{ SHIP_MASK_BY_ID[sh.id]=buildShipMask(im); }); });
+  // Arte danificada: um canvas offscreen por nave, com buracos REAIS furados no casco (o dano come os pixels da arte, como no vídeo SOLFALL).
+  // O jogador usa o mapa por shipFile; cada capital guarda o seu próprio canvas em e.dmgCanvas (as capitais usam a mesma arte de tier, mas o dano de uma não pode aparecer na outra).
+  // A máscara de colisão (buildShipMask) continua sendo feita da arte ORIGINAL — um tiro num buraco existente ainda acerta a estrutura interna exposta.
+  const SHIP_DMG_CANVAS_BY_ID={}; // shipFile -> canvas | undefined
+  function buildDmgCanvas(img){ try{ const w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) return null; const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.drawImage(img,0,0); return c; }catch(e){ return null; } }
+  function getPlayerDmgCanvas(){ const f=player.shipFile; let c=SHIP_DMG_CANVAS_BY_ID[f]; if(!c){ const img=SHIP_ART_BY_ID[f]; if(!img||!img.naturalWidth) return null; c=buildDmgCanvas(img); if(c) SHIP_DMG_CANVAS_BY_ID[f]=c; } return c||null; }
+  function getCapitalDmgCanvas(e){ if(e.dmgCanvas) return e.dmgCanvas; const img=SHIP_ART_BY_ID[e.artId||'tier3-ship1']; if(!img||!img.naturalWidth) return null; const c=buildDmgCanvas(img); if(c) e.dmgCanvas=c; return c||null; }
+  function resetDmgCanvas(file){ if(file) delete SHIP_DMG_CANVAS_BY_ID[file]; } // reparo/troca de nave: o canvas é reconstruído limpo da arte original
+  // Fura um buraco real no canvas da arte: apaga um borrão irregular, pinta o interior escuro e desenha a treliça da armação interna dentro do buraco
+  function punchHoleCanvas(c, lx, ly, rPx, sev){
+    if(!c) return;
+    const px=(lx+0.5)*c.width, py=(ly+0.5)*c.height;
+    const r=Math.max(3, Math.min(rPx, c.width*0.20, c.height*0.16)); // um único tiro nunca apaga mais que um pedaço pequeno
+    const g=c.getContext('2d');
+    g.save(); g.globalCompositeOperation='destination-out'; // apaga o borrão irregular (vários círculos com jitter, não um círculo perfeito)
+    const blobs=sev>=3?4:6;
+    for(let i=0;i<blobs;i++){ const a=Math.random()*Math.PI*2, d=Math.random()*r*0.45, rr=r*(0.55+Math.random()*0.5); g.beginPath(); g.arc(px+Math.cos(a)*d, py+Math.sin(a)*d, rr, 0, Math.PI*2); g.fill(); }
+    g.beginPath(); g.arc(px,py,r*0.7,0,Math.PI*2); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.arc(px,py,r*0.9,0,Math.PI*2); g.clip(); // interior escuro do casco rasgado (não é espaço: é a estrutura interna)
+    g.fillStyle='rgba(10,7,5,0.92)'; g.fillRect(px-r,py-r,r*2,r*2);
+    if(sev>=2) drawDiamondLatticeCtx(g, px-r,py-r,px+r,py+r, Math.max(3,r*0.4), Math.max(1,r*0.08)); // armação interna exposta
+    g.restore();
+    g.save(); const rg=g.createRadialGradient(px,py,r*0.8,px,py,r*1.7); // anel de queimadura ao redor do buraco (borda suave, sem cobrir o buraco)
+    rg.addColorStop(0,'rgba(40,22,10,0)'); rg.addColorStop(0.55,'rgba(40,22,10,0.55)'); rg.addColorStop(0.85,'rgba(20,12,8,0.75)'); rg.addColorStop(1,'rgba(20,12,8,0)');
+    g.fillStyle=rg; g.beginPath(); g.arc(px,py,r*1.7,0,Math.PI*2); g.fill(); g.restore();
+  }
   // Teste por pixel: lx,ly em -0.5..0.5 (mesma convenção de worldToShipLocal); true quando o ponto toca um pixel opaco do casco; null = máscara ainda não pronta
   function shipPixelHit(file, lx, ly){
     const m=SHIP_MASK_BY_ID[file]; if(!m) return null;
@@ -847,8 +878,10 @@
   }
   // Sombreamento cinematográfico recortado pela silhueta da arte (source-atop): luz suave de cima, sombra embaixo e nas laterais + luz de contorno na proa. Sem shadowBlur.
   function drawShipArt(img, x, y, angle, worldH, shade){
-    if(!img.complete || !img.naturalWidth) return false;
-    const worldW = worldH * img.naturalWidth/img.naturalHeight;
+    const iw=img.naturalWidth||img.width, ih=img.naturalHeight||img.height; // aceita Image ou o canvas da arte danificada
+    if(!iw||!ih) return false;
+    if(img.naturalWidth && !img.complete) return false; // PNG ainda carregando
+    const worldW = worldH * iw/ih;
     ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2); ctx.imageSmoothingEnabled=true;
     ctx.drawImage(img, -worldW/2, -worldH/2, worldW, worldH);
     if(shade){
@@ -937,7 +970,7 @@
     e.hullAngle=e.turretAngle=Math.atan2(player.y-e.y, player.x-e.x); e.recoil=0; e.angle=e.hullAngle; // casco e canhão nascem virados para o jogador
     e.artId = wave>=9 ? 'tier7-ship1' : wave>=6 ? 'tier5-ship1' : 'tier3-ship1'; // Orion / Apollo / Behemoth
     e.capSize = Math.min(220, 150+wave*5); // mesmo tamanho da nave do jogador (~150px na onda 3)
-    e.dmgSpots=[]; // marcas de dano localizadas (SOLFALL)
+    e.dmgSpots=[]; e.dmgCanvas=null; // marcas de dano localizadas (SOLFALL) + canvas próprio da arte danificada
     showToast('⚠️ MINI-BOSS: nave capital inimiga se aproximando!');
     beep(140,0.25,'sawtooth',0.08); setTimeout(()=>beep(110,0.25,'sawtooth',0.08),150);
   }
@@ -1129,7 +1162,7 @@
   $('leaveBaseBtn').addEventListener('click', closeBase);
   document.querySelectorAll('[data-buy]').forEach(btn=> btn.addEventListener('click', ()=>{
     const kind=btn.dataset.buy;
-    if(kind==='repair' && player.minerals>=10){ player.minerals-=10; player.hp=player.maxHp; player.shield=player.maxShield; player.dmgSpots=[]; showToast('🔧 Nave reparada!'); beep(660,0.12,'sine',0.07); }
+    if(kind==='repair' && player.minerals>=10){ player.minerals-=10; player.hp=player.maxHp; player.shield=player.maxShield; player.dmgSpots=[]; resetDmgCanvas(player.shipFile); showToast('🔧 Nave reparada!'); beep(660,0.12,'sine',0.07); }
     updateHUD();
   }));
 
@@ -1138,12 +1171,12 @@
     player.x=0;player.y=0;player.vx=0;player.vy=0;player.angle=-Math.PI/2;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='type03-main-cannon-tier01';player.cannonsOwned=['type03-main-cannon-tier01'];player.slotCannons={S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null};player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; player.angVel=0;player.turnRcs=0;player.brakeRcs=0;player.supercruise=false;
     joyReset(); firingMobile=false; fireTouchId=null; player.thrustFrac=0; for(const k in keys) keys[k]=false; const _bb=$('btnBoost'); if(_bb) _bb.classList.remove('on'); // reinício limpo: casco para cima, sem joystick/tecla/tiro presos da partida anterior, supercruzeiro desligado
     destroyed.clear(); chunks.clear();
-    [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>{ o.active=false; if(o.dmgSpots) o.dmgSpots.length=0; }); player.dmgSpots=[];
+    [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>{ o.active=false; if(o.dmgSpots) o.dmgSpots.length=0; if(o.dmgCanvas) o.dmgCanvas=null; }); player.dmgSpots=[]; Object.keys(SHIP_DMG_CANVAS_BY_ID).forEach(k=>delete SHIP_DMG_CANVAS_BY_ID[k]);
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
     setObjective('Explore, destrua asteroides para coletar <b>minério</b> e gaste numa <b>base verde</b>: pesquise novas naves na <b>árvore de pesquisa</b> e evolua do Tier 1 até o Tier 10.');
   }
   function startGame(){ resetGame(); running=true; document.querySelector('.app').classList.add('playing'); $('startOverlay').classList.add('hidden'); $('overOverlay').classList.add('hidden'); beep(392,0.1,'square',0.06); setTimeout(()=>beep(523,0.12,'square',0.06),100); }
-  function endGame(){ gameOver=true; running=false; document.querySelector('.app').classList.remove('playing'); $('finalStats').innerHTML='Você sobreviveu até a <b>onda '+wave+'</b>, fez <b>'+player.score+' pontos</b> e coletou <b>'+player.minerals+' minérios</b> nesta partida.'; $('overOverlay').classList.remove('hidden'); spawnSmoke(player.x,player.y,10); spawnParticles(player.x,player.y,'#ff9f43',6,60); spawnDebris(player.x,player.y,8); spawnFlash(player.x,player.y,0,'#ff9f43',3); spawnParticles(player.x,player.y,'#ff9f43',14,200); spawnDebris(player.x,player.y,12); player.dmgSpots=[]; beep(140,0.4,'sawtooth',0.08); }
+  function endGame(){ gameOver=true; running=false; document.querySelector('.app').classList.remove('playing'); $('finalStats').innerHTML='Você sobreviveu até a <b>onda '+wave+'</b>, fez <b>'+player.score+' pontos</b> e coletou <b>'+player.minerals+' minérios</b> nesta partida.'; $('overOverlay').classList.remove('hidden'); spawnSmoke(player.x,player.y,10); spawnParticles(player.x,player.y,'#ff9f43',6,60); spawnDebris(player.x,player.y,8); spawnFlash(player.x,player.y,0,'#ff9f43',3); spawnParticles(player.x,player.y,'#ff9f43',14,200); spawnDebris(player.x,player.y,12); player.dmgSpots=[]; resetDmgCanvas(player.shipFile); beep(140,0.4,'sawtooth',0.08); }
   function togglePause(){ if(docked||gameOver) return; paused=!paused; $('pauseOverlay').classList.toggle('hidden', !paused); }
   $('startBtn').addEventListener('click', startGame);
   $('restartBtn').addEventListener('click', startGame);
@@ -1183,7 +1216,7 @@
     const _sc=player.supercruise;
     const maxSpd=player.speed*(_sc?6.0:1.0); // velocidade máxima do tier (235 + (tier-1)*8); supercruzeiro x6
     const accel=maxSpd*(_sc?1.5:2.1); // aceleração proporcional à velocidade máxima
-    const turnSpd=Math.max(0.5, 2.8-(player.tier-1)*0.25)*(_sc?0.65:1.0); // giro por tier: Tier 1 = 2.8 rad/s, Tier 10 = 0.55 rad/s; supercruzeiro gira 35% mais devagar
+    const turnSpd=Math.max(0.5, 2.4-(player.tier-1)*0.25)*(_sc?0.65:1.0); // giro por tier: Tier 1 = 2.4 rad/s, Tier 10 = 0.5 rad/s; supercruzeiro gira 35% mais devagar
     let rotIn=0, thrIn=0;
     if(keys['a']||keys['arrowleft']) rotIn-=1;
     if(keys['d']||keys['arrowright']) rotIn+=1;
@@ -1196,7 +1229,7 @@
       thrIn=clamp(_joyMag,0,1); // empuxo pela distância do stick
     }
     player.turnRcs=rotIn; player.brakeRcs=thrIn<0?1:0;
-    player.angVel=lerp(player.angVel, rotIn*turnSpd, clamp(dt*6.5,0,1)); // velocidade angular sobe e desce devagar, nunca dá tranco
+    player.angVel=lerp(player.angVel, rotIn*turnSpd, clamp(dt*4.0,0,1)); // velocidade angular sobe e desce mais devagar: giro mais pesado ao começar e ao parar de virar
     player.angle=normAng(player.angle+player.angVel*dt); // sem input o angVel decai a 0 e o bico fica exatamente onde foi solto — nunca volta sozinho para a direita
     const fx=Math.cos(player.angle), fy=Math.sin(player.angle); // empuxo só pelo bico
     if(thrIn>0){ player.vx+=fx*accel*thrIn*dt; player.vy+=fy*accel*thrIn*dt; }
@@ -1310,7 +1343,7 @@
         if(e.type==='capital'){ const _hh=(e.capSize||165)/2; if(dist2(b.x,b.y,e.x,e.y) < (_hh+60)*(_hh+60)) hitPt=capitalPixelHit(e,b.x,b.y,b.x-b.vx*dt,b.y-b.vy*dt); }
         else if(dist2(b.x,b.y,e.x,e.y) < e.radius*e.radius){ hitPt={x:b.x,y:b.y}; }
         if(!hitPt) continue; e.hp-=b.dmg; b.active=false; spawnImpact(hitPt.x,hitPt.y,b.color,b.kind||1); if(e.type==='capital') addShipDmgSpot(e,hitPt.x,hitPt.y,b.kind||1,b.cal||0); spawnDmgNum(hitPt.x,hitPt.y,b.dmg,b.color||'#ffd23f',false);
-        if(e.hp<=0){ e.active=false; player.score+= e.type==='capital'?500: e.type==='tank'?120: e.type==='kamikaze'?60: e.type==='swarm'?40:80; spawnSmoke(e.x,e.y, e.type==='capital'?8:7); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y, e.type==='capital'?8:6); if(e.type==='capital'){ spawnFlash(e.x,e.y,0,'#ff9f43',3); spawnParticles(e.x,e.y,'#ff9f43',12,200); spawnDebris(e.x,e.y,12); if(e.dmgSpots) e.dmgSpots.length=0; } beep(240,0.12,'square',0.05);
+        if(e.hp<=0){ e.active=false; player.score+= e.type==='capital'?500: e.type==='tank'?120: e.type==='kamikaze'?60: e.type==='swarm'?40:80; spawnSmoke(e.x,e.y, e.type==='capital'?8:7); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y, e.type==='capital'?8:6); if(e.type==='capital'){ spawnFlash(e.x,e.y,0,'#ff9f43',3); spawnParticles(e.x,e.y,'#ff9f43',12,200); spawnDebris(e.x,e.y,12); if(e.dmgSpots) e.dmgSpots.length=0; e.dmgCanvas=null; } beep(240,0.12,'square',0.05);
           if(e.type==='capital'){ const drops=8+Math.floor(Math.random()*5); for(let i=0;i<drops;i++){ const p=getFrom(pickups); if(p){ p.active=true;p.x=e.x;p.y=e.y;p.vx=(Math.random()-0.5)*90;p.vy=(Math.random()-0.5)*90;p.life=16;p.val=1; } } }
           else if(Math.random()<0.35){ const p=getFrom(pickups); if(p){ p.active=true;p.x=e.x;p.y=e.y;p.vx=(Math.random()-0.5)*40;p.vy=(Math.random()-0.5)*40;p.life=14;p.val=1; } }
           updateHUD(); } break; }
@@ -1473,7 +1506,7 @@
       if(e.type==='capital'){ // MINI-BOSS: nave capital do tamanho da nave do jogador, com arte de tier real
         const capSize=e.capSize||165, capArt=SHIP_ART_BY_ID[e.artId||'tier3-ship1'], _ha=e.hullAngle!==undefined?e.hullAngle:ang, _cta=e.turretAngle!==undefined?e.turretAngle:ang;
         ctx.save(); ctx.strokeStyle='rgba(255,77,109,.55)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y,capSize*0.52,0,Math.PI*2); ctx.stroke(); ctx.restore();
-        if(!drawShipArt(capArt, x, y, _ha, capSize, true)) drawSprite(ENEMY_SPRITES.tank, x, y, _ha, capSize);
+        if(!drawShipArt(getCapitalDmgCanvas(e)||capArt, x, y, _ha, capSize, true)) drawSprite(ENEMY_SPRITES.tank, x, y, _ha, capSize);
         if(e.hp/e.maxHp<0.5) drawHullDamage(x, y, capSize*0.6, capSize, _ha, e.hp/e.maxHp, Math.floor(e.x)+Math.floor(e.y)*3, 2);
         drawDmgSpots(x, y, capSize*0.6, capSize, _ha, e.dmgSpots); // marcas de impacto localizadas no casco do capital
         // torre do capital: base circular + 2 canhões que giram com turretAngle e recuam ao atirar (igual ao jogador)
@@ -1519,7 +1552,7 @@
         const eg=ctx.createRadialGradient(_gx,_gy,0,_gx,_gy,_gr); eg.addColorStop(0,'rgba(120,210,255,0.55)'); eg.addColorStop(0.5,'rgba(56,140,255,0.18)'); eg.addColorStop(1,'rgba(0,0,0,0)');
         ctx.fillStyle=eg; ctx.beginPath(); ctx.arc(_gx,_gy,_gr,0,Math.PI*2); ctx.fill(); ctx.restore(); }
       // Arte oficial transparente tem prioridade; o sprite procedural é só reserva enquanto o PNG carrega
-      if(!drawShipArt(artImg, px2, py2, player.angle, worldH, true)) drawSprite(spr, px2, py2, player.angle, worldW);
+      if(!drawShipArt(getPlayerDmgCanvas()||artImg, px2, py2, player.angle, worldH, true)) drawSprite(spr, px2, py2, player.angle, worldW);
       drawHullDamage(px2, py2, worldW, worldH, player.angle, clamp(player.hp/player.maxHp,0,1), 7);
       drawDmgSpots(px2, py2, worldW, worldH, player.angle, player.dmgSpots); // marcas de impacto localizadas no casco do jogador
       // Torre do canhão: pequena e discreta (no máx. ~20% do casco) - gira sozinha com a mira
