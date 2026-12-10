@@ -103,8 +103,19 @@
   .evo-class.on{ background:var(--yellow); color:#1a1400; border-color:var(--yellow) }
   .evo-class.done{ color:#fff; border-color:rgba(56,225,255,.5) }
   .ship-pill{ border-color:rgba(255,210,63,.55)!important; background:linear-gradient(90deg, rgba(255,210,63,.18), rgba(124,92,255,.18))!important }
+  .tree-tier{ margin-top:14px; border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:rgba(255,255,255,.03) }
+  .tree-tier h4{ margin:0 0 8px; font-size:13px; letter-spacing:.06em; text-transform:uppercase }
+  .tree-tier h4 span{ color:var(--yellow) }
+  .tree-row{ display:flex; gap:10px; align-items:center; background:rgba(0,0,0,.25); border:1px solid rgba(255,255,255,.09); border-radius:12px; padding:8px; margin-top:8px }
+  .tree-row img{ width:44px; height:56px; object-fit:contain; flex-shrink:0 }
+  .tree-row .ti{ flex:1; min-width:0 }
+  .tree-row .ti strong{ font-size:13px } .tree-row .ti span{ display:block; font-size:11.5px; color:var(--muted); line-height:1.4 }
+  .tree-row button{ flex-shrink:0; background:var(--yellow); color:#1a1400; border:0; border-radius:999px; padding:9px 12px; font-weight:900; font-size:12px }
+  .tree-row button.equip{ background:var(--green); color:#062b18 }
+  .tree-row button:disabled{ opacity:.45; cursor:not-allowed }
+  .tree-row.equipped{ border-color:rgba(255,210,63,.6) }
   /* Nova ART oficial com fundo transparente */
-  .art-gallery{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px }
+  .art-gallery{ display:grid; grid-template-columns:repeat(5,1fr); gap:10px; margin-top:16px }
   @media(max-width:560px){ .art-gallery{grid-template-columns:repeat(2,1fr)} }
   .art-cell{ background:radial-gradient(120px 90px at 50% 38%, rgba(56,225,255,.16), transparent 70%), repeating-conic-gradient(rgba(255,255,255,.05) 0% 25%, transparent 0% 50%) 0 0/18px 18px, #060b1c; border:1px solid rgba(56,225,255,.28); border-radius:14px; padding:10px 8px 8px; text-align:center }
   .art-cell img{ width:100%; height:118px; object-fit:contain; display:block; filter:drop-shadow(0 8px 14px rgba(0,0,0,.55)) }
@@ -149,7 +160,7 @@
       <div class="pill">⛏️ Minério <b id="mineralText">0</b></div>
       <div class="pill">⭐ Pontos <b id="scoreText">0</b></div>
       <div class="pill"><span class="dot"></span> Onda <b id="waveText">1</b></div>
-      <div class="pill ship-pill">🛸 <b id="shipClassText">Caça Scout</b> <span id="shipScaleText" style="color:var(--yellow)">1.0×</span></div>
+      <div class="pill ship-pill">🛸 <b id="shipClassText">Vanguard - FG-110</b> <span id="shipScaleText" style="color:var(--yellow)">1.0×</span></div>
       <div class="pill">📍 Setor <b id="sectorText">0, 0</b></div>
     </div>
   </header>
@@ -159,7 +170,7 @@
 
     <div class="objective" id="objectiveBox">
       <h3>🎯 Missão atual</h3>
-      <p id="objectiveText">Explore o setor, destrua asteroides para coletar <b>minério</b> e leve até uma <b>base verde</b> no radar para reparar e evoluir sua nave.</p>
+      <p id="objectiveText">Explore o setor, destrua asteroides para coletar <b>minério</b> e leve até uma <b>base verde</b> no radar para reparar e <b>pesquisar novas naves</b> na árvore de pesquisa.</p>
     </div>
 
     <div class="evolve-flash" id="evolveFlash"></div>
@@ -172,18 +183,24 @@
       <div class="card">
         <div style="font-size:13px;letter-spacing:.14em;font-weight:900;color:var(--accent)">PIXEL ART • EVOLUÇÃO • BATALHA INTERESTELAR</div>
         <h1>De um caça frágil<br><em>a uma nave de batalha interestelar.</em></h1>
-        <p class="lead">Um universo infinito gerado por <b>seed</b>. As naves foram <b>redesenhadas do zero</b>: nova arte oficial em pixel art detalhada, com <b>fundo transparente de verdade (PNG)</b> — sem caixa, sem fundo colorido, só a nave sobre o espaço. Cada upgrade comprado na base <b>faz sua nave crescer e trocar de arte</b> — novo casco, novas asas, canhões e motores — e a <b>câmera se afasta junto</b> para você sentir a escala.</p>
+        <p class="lead">Um universo infinito gerado por <b>seed</b>. As naves foram <b>redesenhadas do zero</b>: nova arte oficial em pixel art detalhada, com <b>fundo transparente de verdade (PNG)</b> — sem caixa, sem fundo colorido, só a nave sobre o espaço. Cada tier pesquisado na base <b>faz sua nave crescer e trocar de arte</b> — novo casco, novas asas, canhões e motores — e a <b>câmera se afasta junto</b> para você sentir a escala. São <b>10 tiers e 32 naves</b> na árvore de pesquisa, estilo War Thunder: cada variante tem stats diferentes.</p>
         <div class="art-gallery" aria-label="Linha de evolução das naves com fundo transparente">
-          <div class="art-cell"><img src="assets/ship-scout.png" alt="Nave Scout em pixel art com fundo transparente"><strong>1 • Caça Scout</strong><span>Arte PNG transparente</span></div>
-          <div class="art-cell"><img src="assets/ship-interceptor.png" alt="Nave Interceptor em pixel art com fundo transparente"><strong>2 • Interceptor</strong><span>Arte PNG transparente</span></div>
-          <div class="art-cell"><img src="assets/ship-cruiser.png" alt="Nave Cruzador em pixel art com fundo transparente"><strong>3 • Cruzador</strong><span>Arte PNG transparente</span></div>
-          <div class="art-cell final"><img src="assets/ship-dreadnought.png" alt="Nave de Batalha Interestelar Dreadnought em pixel art com fundo transparente"><strong>★ Dreadnought</strong><span>Batalha Interestelar</span></div>
+          <div class="art-cell"><img src="assets/tier1-vanguard.png" alt="Nave Tier 1 principal com fundo transparente"><strong>1 • Vanguard - FG-110</strong><span>Tier 1 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier2-ship1.png" alt="Nave Tier 2 principal com fundo transparente"><strong>2 • Titan - DD-225</strong><span>Tier 2 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier3-ship1.png" alt="Nave Tier 3 principal com fundo transparente"><strong>3 • Behemoth - CA-310</strong><span>Tier 3 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier4-ship1.png" alt="Nave Tier 4 principal com fundo transparente"><strong>4 • Zealot - BC-410</strong><span>Tier 4 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier5-ship1.png" alt="Nave Tier 5 principal com fundo transparente"><strong>5 • Apollo - FS-510</strong><span>Tier 5 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier6-ship1.png" alt="Nave Tier 6 principal com fundo transparente"><strong>6 • Ragnarok - AX-601</strong><span>Tier 6 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier7-ship1.png" alt="Nave Tier 7 principal com fundo transparente"><strong>7 • Orion - SX-701</strong><span>Tier 7 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier8-ship1.png" alt="Nave Tier 8 principal com fundo transparente"><strong>8 • Oblivion - OX-801</strong><span>Tier 8 • Principal</span></div>
+          <div class="art-cell"><img src="assets/tier9-ship1.png" alt="Nave Tier 9 principal com fundo transparente"><strong>9 • Astrion - GX-901</strong><span>Tier 9 • Principal</span></div>
+          <div class="art-cell final"><img src="assets/tier10-ship1.png" alt="Nave Tier 10 principal com fundo transparente"><strong>10 • Omega - OX-1001</strong><span>Tier 10 • Principal</span></div>
         </div>
         <div class="grid2">
-          <div class="feat"><strong>🛸 Evolução visual a cada compra</strong><span>7 classes: Scout → Interceptor → Corveta → Fragata → Cruzador → Encouraçado → <b>Dreadnought Interestelar</b>, agora com <b>4 artes oficiais em PNG transparente</b> desenhadas para o jogo. Tamanho, arte e zoom mudam a cada upgrade.</span></div>
-          <div class="feat"><strong>🔭 Câmera que respira com a nave</strong><span>Conforme o casco cresce, o zoom recua de 1,08× até 0,46×. Asteroides e caças inimigos ficam pequenos ao lado do seu encouraçado.</span></div>
+          <div class="feat"><strong>🛸 10 tiers de evolução</strong><span>Tier 1 → Tier 10, com <b>32 naves em PNG transparente</b> desenhadas para o jogo. Cada tier é uma evolução fixa e as outras naves do tier são <b>variantes com stats diferentes</b> (equilibrada, rápida, tanque ou assalto). Tamanho, arte e zoom mudam a cada tier.</span></div>
+          <div class="feat"><strong>🔭 Câmera que respira com a nave</strong><span>Conforme o casco cresce, o zoom recua de 1,08× até 0,45×. Asteroides e caças inimigos ficam pequenos ao lado do seu encouraçado.</span></div>
           <div class="feat"><strong>✨ Imensidão do espaço</strong><span>3 camadas de estrelas com parallax, nebulosas gigantes, galáxias espirais distantes, estrelas cadentes e trilhas de motor em pixel art.</span></div>
-          <div class="feat"><strong>☄️ Minere, evolua, sobreviva</strong><span>Destrua asteroides, colete minério, evolua arma / escudo / motor nas bases e aguente ondas de caças, tanques e kamikazes — também em pixel art.</span></div>
+          <div class="feat"><strong>☄️ Minere, evolua, sobreviva</strong><span>Destrua asteroides, colete minério, <b>pesquise novas naves na árvore de pesquisa</b> das bases e aguente ondas de caças, tanques e kamikazes — também em pixel art.</span></div>
         </div>
         <div class="controls">
           <span class="kbd">W A S D / Setas</span><span>mover</span>
@@ -208,21 +225,19 @@
           <div class="evo-art">
             <div class="evo-art-img"><img id="evoShipImg" src="assets/ship-scout.png" alt="Arte atual da sua nave com fundo transparente"></div>
             <div style="flex:1;min-width:200px">
-          <h3>🛸 Evolução da nave — <span id="evoClassName">Caça Scout</span></h3>
-          <p id="evoDesc">Um caça leve de patrulha. Compre qualquer upgrade e o casco já cresce: a próxima compra expande a nave e afasta a câmera.</p>
+          <h3>🛸 Nave atual — <span id="evoClassName">Vanguard - FG-110</span></h3>
+          <p id="evoDesc">Tier 1 • Equilibrada • HP 100 • Escudo 50 • Vel 235 • Dano 16.</p>
             </div>
           </div>
           <div class="evo-bar"><i id="evoBarFill" style="width:4%"></i></div>
-          <div class="evo-meta"><span id="evoSizeText">Tamanho 1.0× • Câmera 1.00×</span><span id="evoNextText">Próxima classe: Interceptor (2 compras)</span></div>
+          <div class="evo-meta"><span id="evoSizeText">Tamanho 1.0× • Câmera 1.08×</span><span id="evoNextText">Pesquise uma nave do Tier 1 para abrir o Tier 2</span></div>
           <div class="evo-classes" id="evoClasses">
-            <span class="evo-class on" data-evo="0">Scout</span><span class="evo-class" data-evo="1">Interceptor</span><span class="evo-class" data-evo="2">Corveta</span><span class="evo-class" data-evo="3">Fragata</span><span class="evo-class" data-evo="4">Cruzador</span><span class="evo-class" data-evo="5">Encouraçado</span><span class="evo-class" data-evo="6">★ Dreadnought</span>
+            <span class="evo-class on" data-evo="1">Tier 1</span><span class="evo-class" data-evo="2">Tier 2</span><span class="evo-class" data-evo="3">Tier 3</span><span class="evo-class" data-evo="4">Tier 4</span><span class="evo-class" data-evo="5">Tier 5</span><span class="evo-class" data-evo="6">Tier 6</span><span class="evo-class" data-evo="7">Tier 7</span><span class="evo-class" data-evo="8">Tier 8</span><span class="evo-class" data-evo="9">Tier 9</span><span class="evo-class" data-evo="10">★ Tier 10</span>
           </div>
+          <div id="researchTree"></div>
         </div>
         <div class="shop">
-          <div class="shop-item"><div><strong>🔧 Reparar casco — 100%</strong><p>Recupera todo o casco e o escudo na hora.</p></div><button data-buy="repair">10 ⛏️</button></div>
-          <div class="shop-item"><div><strong>🔫 Upgrade de arma <span id="weaponLvl"></span></strong><p>+ dano e tiro mais rápido — <b>e o casco cresce</b>: novos canhões são instalados na nave.</p></div><button data-buy="weapon">15 ⛏️</button></div>
-          <div class="shop-item"><div><strong>🛡️ Upgrade de escudo <span id="shieldLvl"></span></strong><p>+25 de escudo máximo e regeneração — <b>e o casco cresce</b>: nova blindagem e módulos laterais.</p></div><button data-buy="shield">15 ⛏️</button></div>
-          <div class="shop-item"><div><strong>🚀 Upgrade de motor <span id="engineLvl"></span></strong><p>Nave mais rápida e turbo mais forte — <b>e o casco cresce</b>: novos motores e asas maiores.</p></div><button data-buy="engine">12 ⛏️</button></div>
+          <div class="shop-item"><div><strong>🔧 Reparar casco — 100%</strong><p>Recupera todo o casco e o escudo na hora. Arma, escudo e motor agora vêm da nave equipada — pesquise uma nave nova na árvore abaixo para melhorar.</p></div><button data-buy="repair">10 ⛏️</button></div>
         </div>
         <button class="btn-primary" id="leaveBaseBtn">↩ Voltar ao espaço</button>
       </div>
@@ -364,22 +379,75 @@
   }
   window.addEventListener('resize', resize); resize();
 
-  // ---------- Evolução: 7 classes em pixel art ----------
-  const SHIP_CLASSES=[
-    {name:'Caça Scout', short:'Scout', desc:'Um caça leve de patrulha, rápido e frágil. É só o começo.'},
-    {name:'Interceptor', short:'Interceptor', desc:'Asas reforçadas, canhões duplos e motor extra. A nave já impõe respeito.'},
-    {name:'Corveta', short:'Corveta', desc:'Casco alongado, pods laterais e blindagem média. Nasceu para escolta e combate.'},
-    {name:'Fragata', short:'Fragata', desc:'Torretas, hangar pequeno e três motores. Uma nave de guerra de verdade.'},
-    {name:'Cruzador', short:'Cruzador', desc:'Casco pesado, canhões de proa e fileiras de luzes. Domina o setor onde passa.'},
-    {name:'Encouraçado', short:'Encouraçado', desc:'Fortaleza voadora: pods de hangar, blindagem dourada e poder de fogo massivo.'},
-    {name:'Dreadnought Interestelar', short:'★ Dreadnought', desc:'NÍVEL MÁXIMO — uma cidade em forma de nave. Canhões colossais, núcleo de energia visível e presença que encolhe tudo ao redor.'}
+  // ---------- Árvore de pesquisa: 10 tiers, estilo War Thunder (gerado de ships-stats.json) ----------
+  const SHIPS=[
+    {id:'tier1-vanguard', tier:1, name:"Vanguard - FG-110", role:'balanced', roleLabel:"Equilibrada", hp:100, shield:50, speed:235, damage:16, fireRate:170, cost:0, scale:1.0, art:'assets/tier1-vanguard.png', principal:true},
+    {id:'tier1-striker', tier:1, name:"Striker - CV-040", role:'assault', roleLabel:"Assalto / Dano", hp:90, shield:48, speed:223, damage:21, fireRate:153, cost:20, scale:1.0, art:'assets/tier1-striker.png', principal:false},
+    {id:'tier1-sentinel', tier:1, name:"Sentinel - FG-115", role:'tank', roleLabel:"Tanque / Pesada", hp:135, shield:65, speed:200, damage:14, fireRate:178, cost:20, scale:1.0, art:'assets/tier1-sentinel.png', principal:false},
+    {id:'tier1-recon', tier:1, name:"Recon - CV-025", role:'fast', roleLabel:"Rápida / Interceptor", hp:85, shield:45, speed:294, damage:15, fireRate:153, cost:20, scale:1.0, art:'assets/tier1-recon.png', principal:false},
+    {id:'tier2-ship1', tier:2, name:"Titan - DD-225", role:'assault', roleLabel:"Assalto / Dano", hp:115, shield:61, speed:231, damage:27, fireRate:146, cost:35, scale:1.25, art:'assets/tier2-ship1.png', principal:true},
+    {id:'tier2-ship2', tier:2, name:"Valiant - DD-210", role:'balanced', roleLabel:"Equilibrada", hp:128, shield:64, speed:243, damage:20, fireRate:162, cost:35, scale:1.25, art:'assets/tier2-ship2.png', principal:false},
+    {id:'tier2-ship3', tier:2, name:"Phalanx - FG-240", role:'tank', roleLabel:"Tanque / Pesada", hp:173, shield:83, speed:207, damage:18, fireRate:170, cost:35, scale:1.25, art:'assets/tier2-ship3.png', principal:false},
+    {id:'tier3-ship1', tier:3, name:"Behemoth - CA-310", role:'tank', roleLabel:"Tanque / Pesada", hp:211, shield:101, speed:213, damage:22, fireRate:162, cost:50, scale:1.5, art:'assets/tier3-ship1.png', principal:true},
+    {id:'tier3-ship2', tier:3, name:"Chimera - CA-325", role:'assault', roleLabel:"Assalto / Dano", hp:140, shield:74, speed:238, damage:32, fireRate:139, cost:50, scale:1.5, art:'assets/tier3-ship2.png', principal:false},
+    {id:'tier3-ship3', tier:3, name:"Helios - CA-350", role:'balanced', roleLabel:"Equilibrada", hp:156, shield:78, speed:251, damage:25, fireRate:154, cost:50, scale:1.5, art:'assets/tier3-ship3.png', principal:false},
+    {id:'tier4-ship1', tier:4, name:"Zealot - BC-410", role:'balanced', roleLabel:"Equilibrada", hp:184, shield:92, speed:259, damage:29, fireRate:146, cost:70, scale:1.75, art:'assets/tier4-ship1.png', principal:true},
+    {id:'tier4-ship2', tier:4, name:"Uranus - BC-425", role:'assault', roleLabel:"Assalto / Dano", hp:166, shield:87, speed:246, damage:38, fireRate:131, cost:70, scale:1.75, art:'assets/tier4-ship2.png', principal:false},
+    {id:'tier4-ship4', tier:4, name:"Dreadnought - DN-480", role:'tank', roleLabel:"Tanque / Pesada", hp:248, shield:120, speed:220, damage:26, fireRate:153, cost:70, scale:1.75, art:'assets/tier4-ship4.png', principal:false},
+    {id:'tier5-ship1', tier:5, name:"Apollo - FS-510", role:'assault', roleLabel:"Assalto / Dano", hp:191, shield:101, speed:254, damage:44, fireRate:124, cost:90, scale:2.0, art:'assets/tier5-ship1.png', principal:true},
+    {id:'tier5-ship2', tier:5, name:"Leviathan - DN-525", role:'balanced', roleLabel:"Equilibrada", hp:212, shield:106, speed:267, damage:34, fireRate:138, cost:90, scale:2.0, art:'assets/tier5-ship2.png', principal:false},
+    {id:'tier5-ship3', tier:5, name:"Colossus - SS-550", role:'tank', roleLabel:"Tanque / Pesada", hp:286, shield:138, speed:227, damage:31, fireRate:145, cost:90, scale:2.0, art:'assets/tier5-ship3.png', principal:false},
+    {id:'tier6-ship1', tier:6, name:"Ragnarok - AX-601", role:'balanced', roleLabel:"Equilibrada", hp:240, shield:120, speed:275, damage:38, fireRate:130, cost:115, scale:2.25, art:'assets/tier6-ship1.png', principal:true},
+    {id:'tier6-ship2', tier:6, name:"Dawn Star - MS-625", role:'assault', roleLabel:"Assalto / Dano", hp:216, shield:114, speed:261, damage:50, fireRate:117, cost:115, scale:2.25, art:'assets/tier6-ship2.png', principal:false},
+    {id:'tier6-ship3', tier:6, name:"Eclipse - SC-650", role:'tank', roleLabel:"Tanque / Pesada", hp:324, shield:156, speed:234, damage:35, fireRate:136, cost:115, scale:2.25, art:'assets/tier6-ship3.png', principal:false},
+    {id:'tier7-ship1', tier:7, name:"Orion - SX-701", role:'assault', roleLabel:"Assalto / Dano", hp:241, shield:127, speed:269, damage:56, fireRate:110, cost:140, scale:2.5, art:'assets/tier7-ship1.png', principal:true},
+    {id:'tier7-ship2', tier:7, name:"Aetherius - MK-725", role:'balanced', roleLabel:"Equilibrada", hp:268, shield:134, speed:283, damage:43, fireRate:122, cost:140, scale:2.5, art:'assets/tier7-ship2.png', principal:false},
+    {id:'tier7-ship3', tier:7, name:"Prometheus - FC-750", role:'tank', roleLabel:"Tanque / Pesada", hp:362, shield:174, speed:241, damage:39, fireRate:128, cost:140, scale:2.5, art:'assets/tier7-ship3.png', principal:false},
+    {id:'tier7-ship4', tier:7, name:"Apocalypse - DX-780", role:'fast', roleLabel:"Rápida / Interceptor", hp:228, shield:121, speed:354, damage:41, fireRate:110, cost:140, scale:2.5, art:'assets/tier7-ship4.png', principal:false},
+    {id:'tier8-ship1', tier:8, name:"Oblivion - OX-801", role:'assault', roleLabel:"Assalto / Dano", hp:266, shield:141, speed:276, damage:62, fireRate:103, cost:170, scale:2.75, art:'assets/tier8-ship1.png', principal:true},
+    {id:'tier8-ship2', tier:8, name:"Void Reaver - VX-825", role:'fast', roleLabel:"Rápida / Interceptor", hp:252, shield:133, speed:364, damage:45, fireRate:103, cost:170, scale:2.75, art:'assets/tier8-ship2.png', principal:false},
+    {id:'tier8-ship4', tier:8, name:"Zeus-Omega - ZX-880", role:'balanced', roleLabel:"Equilibrada", hp:296, shield:148, speed:291, damage:47, fireRate:114, cost:170, scale:2.75, art:'assets/tier8-ship4.png', principal:false},
+    {id:'tier9-ship1', tier:9, name:"Astrion - GX-901", role:'assault', roleLabel:"Assalto / Dano", hp:292, shield:154, speed:284, damage:67, fireRate:95, cost:200, scale:3.0, art:'assets/tier9-ship1.png', principal:true},
+    {id:'tier9-ship2', tier:9, name:"Lagrange Prime - LC-925", role:'tank', roleLabel:"Tanque / Pesada", hp:437, shield:211, speed:254, damage:47, fireRate:111, cost:200, scale:3.0, art:'assets/tier9-ship2.png', principal:false},
+    {id:'tier9-ship3', tier:9, name:"Orion Eclipse - MX-950", role:'balanced', roleLabel:"Equilibrada", hp:324, shield:162, speed:299, damage:52, fireRate:106, cost:200, scale:3.0, art:'assets/tier9-ship3.png', principal:false},
+    {id:'tier10-ship1', tier:10, name:"Omega - OX-1001", role:'balanced', roleLabel:"Equilibrada", hp:352, shield:176, speed:307, damage:56, fireRate:98, cost:240, scale:3.25, art:'assets/tier10-ship1.png', principal:true},
+    {id:'tier10-ship2', tier:10, name:"Chronos - UX-1025", role:'tank', roleLabel:"Tanque / Pesada", hp:475, shield:229, speed:261, damage:51, fireRate:103, cost:240, scale:3.25, art:'assets/tier10-ship2.png', principal:false},
+    {id:'tier10-ship3', tier:10, name:"Infinity - SX-1050", role:'assault', roleLabel:"Assalto / Dano", hp:317, shield:167, speed:292, damage:73, fireRate:88, cost:240, scale:3.25, art:'assets/tier10-ship3.png', principal:false}
   ];
-  function totalPurchases(){ return (player.weaponLvl-1)+(player.shieldLvl-1)+(player.engineLvl-1); }
-  function evoStage(){ return Math.min(6, Math.floor(totalPurchases()/2)); }
-  function shipScale(){ return 1 + totalPurchases()*0.20; } // cresce a CADA compra
-  function targetZoom(){ return clamp(1.08 - totalPurchases()*0.052, 0.46, 1.08); }
+  const SHIP_BY_ID={}; SHIPS.forEach(sh=>SHIP_BY_ID[sh.id]=sh);
+  const PRINCIPAL_BY_TIER={}; SHIPS.forEach(sh=>{ if(sh.principal) PRINCIPAL_BY_TIER[sh.tier]=sh; });
+  function currentShip(){ return SHIP_BY_ID[player.shipFile]||SHIPS[0]; }
+  function shipScale(){ return currentShip().scale; } // 1.0 + (tier-1)*0.25
+  function targetZoom(){ return clamp(1.08 - (currentShip().tier-1)*0.07, 0.45, 1.08); }
+  function ownsTier(t){ return player.owned.some(id=>SHIP_BY_ID[id] && SHIP_BY_ID[id].tier===t); }
+  function canResearch(sh){ return sh.tier===1 || ownsTier(sh.tier-1); }
+  function equipShip(id, announce){
+    const sh=SHIP_BY_ID[id]; if(!sh || !player.owned.includes(id)) return false;
+    const wasTier=player.tier, wasId=player.shipFile;
+    player.shipFile=id; player.tier=sh.tier; player.evo=sh.tier-1;
+    player.maxHp=sh.hp; player.hp=sh.hp; player.maxShield=sh.shield; player.shield=sh.shield;
+    player.speed=sh.speed; player.damage=sh.damage; player.fireRate=sh.fireRate;
+    player.radius=15*sh.scale*(1+(sh.tier-1)*0.06);
+    if(announce && (wasTier!==sh.tier || wasId!==id)){
+      const f=$('evolveFlash'); f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
+      spawnParticles(player.x,player.y,'#ffd23f',46,240); spawnParticles(player.x,player.y,'#38e1ff',34,190);
+      showToast('🛸 Nave equipada: '+sh.name+' — Tier '+sh.tier+' ('+sh.roleLabel+')');
+      setObjective('🛸 <b>'+sh.name+' — Tier '+sh.tier+'</b> ('+sh.roleLabel+'). HP '+sh.hp+' • Escudo '+sh.shield+' • Vel '+sh.speed+' • Dano '+sh.damage+'.');
+      beep(392,0.14,'square',0.07); setTimeout(()=>beep(523,0.14,'square',0.07),110); setTimeout(()=>beep(784,0.28,'square',0.08),340);
+    }
+    updateHUD(); return true;
+  }
+  function researchShip(id){
+    const sh=SHIP_BY_ID[id]; if(!sh) return;
+    if(player.owned.includes(id)){ equipShip(id,true); return; }
+    if(!canResearch(sh)){ showToast('🔒 Tier '+sh.tier+' bloqueado: pesquise primeiro uma nave do Tier '+(sh.tier-1)+'.'); return; }
+    if(player.minerals<sh.cost){ showToast('⛏️ Faltam '+(sh.cost-player.minerals)+' minérios para pesquisar '+sh.name+'.'); return; }
+    player.minerals-=sh.cost; player.owned.push(id);
+    showToast('🔬 Pesquisada: '+sh.name+' (Tier '+sh.tier+')! Toque em Equipar para pilotar.');
+    beep(660,0.12,'sine',0.07); updateHUD();
+  }
 
-  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, weaponLvl:1, shieldLvl:1, engineLvl:1, radius:16, minerals:0, score:0, lastShot:0, evo:0 };
+  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'] };
   let cam={x:0,y:0};
   let camZoom=1.08, shootingStar=null, starTimer=4;
   let wave=1, waveState='combat', waveTimer=0, enemiesLeftToSpawn=0, spawnTimer=0;
@@ -473,9 +541,8 @@
   const SHIP_SPRITES=[];
   for(let lv=0; lv<7; lv++){ const gw=26+lv*7, gh=32+lv*8; SHIP_SPRITES.push(makeSprite(gw,gh,(px,w,h)=>paintPlayerShip(px,w,h,lv))); }
   // ---------- NOVA ART OFICIAL: PNGs com FUNDO TRANSPARENTE (substituem o desenho procedural do jogador) ----------
-  const SHIP_ART_SRC=['assets/ship-scout.png','assets/ship-interceptor.png','assets/ship-cruiser.png','assets/ship-dreadnought.png'];
-  const SHIP_ART=SHIP_ART_SRC.map(src=>{ const im=new Image(); im.src=src; return im; });
-  const ART_FOR_STAGE=[0,1,1,2,2,3,3]; // 7 classes -> 4 artes oficiais (Scout, Interceptor, Cruzador, Dreadnought)
+  // Arte oficial: 32 PNGs transparentes, um por nave (4 antigos ship-*.png ficam só como reserva)
+  const SHIP_ART_BY_ID={}; SHIPS.forEach(sh=>{ const im=new Image(); im.src=sh.art; SHIP_ART_BY_ID[sh.id]=im; });
   function drawShipArt(img, x, y, angle, worldH){
     if(!img.complete || !img.naturalWidth) return false;
     const worldW = worldH * img.naturalWidth/img.naturalHeight;
@@ -495,24 +562,6 @@
     ctx.drawImage(spr.canvas, -worldW/2, -worldH/2, worldW, worldH);
     ctx.restore();
   }
-  function applyEvolution(announce){
-    const purchases=totalPurchases(), st=evoStage(), sc=shipScale();
-    player.radius = 15*sc*(1+st*0.06);
-    const evolved = st>player.evo;
-    player.evo=st;
-    if(announce && evolved){
-      const f=$('evolveFlash'); f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
-      spawnParticles(player.x,player.y,'#ffd23f',46,240); spawnParticles(player.x,player.y,'#38e1ff',34,190); spawnParticles(player.x,player.y,'#ffffff',20,150);
-      showToast('✨ EVOLUÇÃO! Sua nave agora é: '+SHIP_CLASSES[st].name+' ('+sc.toFixed(1)+'× maior)');
-      setObjective('✨ <b>'+SHIP_CLASSES[st].name+'!</b> '+SHIP_CLASSES[st].desc+' Repare como a <b>câmera se afastou</b> e tudo ao redor parece menor.');
-      beep(392,0.14,'square',0.07); setTimeout(()=>beep(523,0.14,'square',0.07),110); setTimeout(()=>beep(659,0.18,'square',0.07),220); setTimeout(()=>beep(784,0.28,'square',0.08),340);
-    } else if(announce){
-      showToast('🛸 Casco expandido! Nave agora '+sc.toFixed(1)+'× maior — câmera recuando.');
-      spawnParticles(player.x,player.y,'#38e1ff',18,140);
-    }
-    updateHUD();
-  }
-
   // ---------- Ondas ----------
   function startWave(n){
     wave=n; enemiesLeftToSpawn = Math.min(6 + n*3, 28); spawnTimer=0; waveState='combat';
@@ -537,25 +586,48 @@
   // ---------- UI ----------
   const $=id=>document.getElementById(id);
   function showToast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+  let _treeSig='';
+  function renderResearchTree(){
+    const el=$('researchTree'); if(!el) return;
+    const sig=player.minerals+'|'+player.owned.join(',')+'|'+player.shipFile;
+    if(sig===_treeSig) return; _treeSig=sig;
+    let html='';
+    for(let t=1;t<=10;t++){
+      const list=SHIPS.filter(sh=>sh.tier===t);
+      html+='<div class="tree-tier"><h4>🛸 Tier '+t+(t===10?' ★':'' )+' <span>'+list.filter(sh=>player.owned.includes(sh.id)).length+'/'+list.length+' na garagem</span></h4>';
+      list.forEach(sh=>{
+        const owned=player.owned.includes(sh.id), equipped=player.shipFile===sh.id;
+        const locked=!owned && !canResearch(sh);
+        let btn;
+        if(equipped) btn='<button class="equip" disabled>✓ Equipada</button>';
+        else if(owned) btn='<button class="equip" data-equip="'+sh.id+'">Equipar</button>';
+        else if(locked) btn='<button disabled>🔒 Precisa do Tier '+(t-1)+'</button>';
+        else btn='<button data-research="'+sh.id+'" '+(player.minerals<sh.cost?'disabled':'')+'>Pesquisar '+sh.cost+' ⛏️</button>';
+        html+='<div class="tree-row'+(equipped?' equipped':'')+'"><img src="'+sh.art+'" alt="'+sh.name+'"><div class="ti"><strong>'+sh.name+(sh.principal?' ★ principal':'')+'</strong><span>'+sh.roleLabel+' • HP '+sh.hp+' • Escudo '+sh.shield+' • Vel '+sh.speed+' • Dano '+sh.damage+' • Tiro '+sh.fireRate+'ms</span></div>'+btn+'</div>';
+      });
+      html+='</div>';
+    }
+    el.innerHTML=html;
+    el.querySelectorAll('[data-research]').forEach(b=>b.addEventListener('click',()=>researchShip(b.dataset.research)));
+    el.querySelectorAll('[data-equip]').forEach(b=>b.addEventListener('click',()=>equipShip(b.dataset.equip,true)));
+  }
   function updateHUD(){
     $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield));
     document.querySelector('#hpBar i').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
     document.querySelector('#shBar i').style.width=clamp(player.shield/player.maxShield*100,0,100)+'%';
     $('mineralText').textContent=player.minerals; $('scoreText').textContent=player.score; $('waveText').textContent=wave;
     $('sectorText').textContent=Math.floor(player.x/CHUNK)+', '+Math.floor(player.y/CHUNK);
-    const _st=evoStage(), _sc=shipScale(), _pur=totalPurchases();
-    const _artImg=$('evoShipImg'); if(_artImg) _artImg.src=SHIP_ART_SRC[ART_FOR_STAGE[_st]];
-    $('shipClassText').textContent=SHIP_CLASSES[_st].name; $('shipScaleText').textContent=_sc.toFixed(1)+'×';
-    $('evoClassName').textContent=SHIP_CLASSES[_st].name; $('evoDesc').textContent=SHIP_CLASSES[_st].desc;
-    $('evoBarFill').style.width=clamp(4+(_pur/12)*96,4,100)+'%';
-    $('evoSizeText').textContent='Tamanho '+_sc.toFixed(1)+'× • Câmera '+targetZoom().toFixed(2)+'× • Compras: '+_pur+'/12';
-    $('evoNextText').textContent= _st>=6 ? '★ NÍVEL MÁXIMO alcançado' : 'Próxima classe: '+SHIP_CLASSES[_st+1].name+' ('+((_st+1)*2-_pur)+' compra(s))';
-    document.querySelectorAll('#evoClasses .evo-class').forEach(el=>{ const i=+el.dataset.evo; el.classList.toggle('on', i===_st); el.classList.toggle('done', i<_st); });
+    const sh=currentShip(), _sc=shipScale();
+    const _artImg=$('evoShipImg'); if(_artImg) _artImg.src=sh.art;
+    $('shipClassText').textContent=sh.name; $('shipScaleText').textContent=_sc.toFixed(2)+'×';
+    $('evoClassName').textContent=sh.name+' — Tier '+sh.tier; $('evoDesc').textContent='Tier '+sh.tier+' • '+sh.roleLabel+' • HP '+sh.hp+' • Escudo '+sh.shield+' • Vel '+sh.speed+' • Dano '+sh.damage+' • Tiro '+sh.fireRate+'ms.';
+    $('evoBarFill').style.width=clamp(4+(player.owned.length/32)*96,4,100)+'%';
+    $('evoSizeText').textContent='Tamanho '+_sc.toFixed(2)+'× • Câmera '+targetZoom().toFixed(2)+'× • Naves: '+player.owned.length+'/32';
+    $('evoNextText').textContent= sh.tier>=10 ? '★ TIER MÁXIMO alcançado' : 'Para o Tier '+(sh.tier+1)+': pesquise uma nave do Tier '+sh.tier+' (você tem '+player.owned.filter(id=>SHIP_BY_ID[id].tier===sh.tier).length+' desse tier)';
+    document.querySelectorAll('#evoClasses .evo-class').forEach(el=>{ const i=+el.dataset.evo; el.classList.toggle('on', i===sh.tier); el.classList.toggle('done', i<sh.tier); });
     $('baseMinerals').textContent=player.minerals;
-    $('weaponLvl').textContent='Nv. '+player.weaponLvl; $('shieldLvl').textContent='Nv. '+player.shieldLvl; $('engineLvl').textContent='Nv. '+player.engineLvl;
-    document.querySelectorAll('[data-buy]').forEach(btn=>{
-      const costs={repair:10,weapon:15,shield:15,engine:12}; btn.disabled = player.minerals < costs[btn.dataset.buy];
-    });
+    document.querySelectorAll('[data-buy]').forEach(btn=>{ btn.disabled = player.minerals < 10; });
+    if(!$('baseOverlay').classList.contains('hidden')) renderResearchTree();
   }
   function setObjective(html){ $('objectiveText').innerHTML=html; }
 
@@ -592,19 +664,16 @@
   document.querySelectorAll('[data-buy]').forEach(btn=> btn.addEventListener('click', ()=>{
     const kind=btn.dataset.buy;
     if(kind==='repair' && player.minerals>=10){ player.minerals-=10; player.hp=player.maxHp; player.shield=player.maxShield; showToast('🔧 Nave reparada!'); beep(660,0.12,'sine',0.07); }
-    if(kind==='weapon' && player.minerals>=15){ player.minerals-=15; player.weaponLvl++; player.damage+=6; player.fireRate=Math.max(80, player.fireRate-14); beep(760,0.12,'square',0.06); applyEvolution(true); }
-    if(kind==='shield' && player.minerals>=15){ player.minerals-=15; player.shieldLvl++; player.maxShield+=25; player.shield=player.maxShield; player.shieldRegen+=2; beep(560,0.12,'sine',0.06); applyEvolution(true); }
-    if(kind==='engine' && player.minerals>=12){ player.minerals-=12; player.engineLvl++; player.speed+=22; beep(440,0.15,'sawtooth',0.05); applyEvolution(true); }
     updateHUD();
   }));
 
   // ---------- Fluxo ----------
   function resetGame(){
-    player.x=0;player.y=0;player.vx=0;player.vy=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.weaponLvl=1;player.shieldLvl=1;player.engineLvl=1;player.minerals=0;player.score=0;player.evo=0;player.radius=15;camZoom=1.08;
+    player.x=0;player.y=0;player.vx=0;player.vy=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.radius=15;camZoom=1.08; _treeSig='';
     destroyed.clear(); chunks.clear();
     [...bullets,...eBullets,...particles,...pickups,...enemies].forEach(o=>o.active=false);
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
-    setObjective('Explore, destrua asteroides para coletar <b>minério</b> e gaste numa <b>base verde</b>: cada upgrade <b>faz sua nave crescer</b> até virar um <b>Dreadnought Interestelar</b>.');
+    setObjective('Explore, destrua asteroides para coletar <b>minério</b> e gaste numa <b>base verde</b>: pesquise novas naves na <b>árvore de pesquisa</b> e evolua do Tier 1 até o Tier 10.');
   }
   function startGame(){ resetGame(); running=true; document.querySelector('.app').classList.add('playing'); $('startOverlay').classList.add('hidden'); $('overOverlay').classList.add('hidden'); beep(392,0.1,'square',0.06); setTimeout(()=>beep(523,0.12,'square',0.06),100); }
   function endGame(){ gameOver=true; running=false; document.querySelector('.app').classList.remove('playing'); $('finalStats').innerHTML='Você sobreviveu até a <b>onda '+wave+'</b>, fez <b>'+player.score+' pontos</b> e coletou <b>'+player.minerals+' minérios</b> nesta partida.'; $('overOverlay').classList.remove('hidden'); spawnParticles(player.x,player.y,'#ff4d6d',40,180); beep(140,0.4,'sawtooth',0.08); }
@@ -663,7 +732,7 @@
       player.lastShot=time*1000;
       const _bo=player.radius+8;
       fireBullet(bullets, player.x+Math.cos(player.angle)*_bo, player.y+Math.sin(player.angle)*_bo, player.angle+(Math.random()-0.5)*0.03, 720, player.damage, true);
-      if(player.evo>=3){ fireBullet(bullets, player.x+Math.cos(player.angle)*_bo-Math.sin(player.angle)*player.radius*0.55, player.y+Math.sin(player.angle)*_bo+Math.cos(player.angle)*player.radius*0.55, player.angle+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); fireBullet(bullets, player.x+Math.cos(player.angle)*_bo+Math.sin(player.angle)*player.radius*0.55, player.y+Math.sin(player.angle)*_bo-Math.cos(player.angle)*player.radius*0.55, player.angle+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); }
+      if(player.tier>=4){ fireBullet(bullets, player.x+Math.cos(player.angle)*_bo-Math.sin(player.angle)*player.radius*0.55, player.y+Math.sin(player.angle)*_bo+Math.cos(player.angle)*player.radius*0.55, player.angle+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); fireBullet(bullets, player.x+Math.cos(player.angle)*_bo+Math.sin(player.angle)*player.radius*0.55, player.y+Math.sin(player.angle)*_bo-Math.cos(player.angle)*player.radius*0.55, player.angle+(Math.random()-0.5)*0.03, 720, player.damage*0.7, true); }
       beep(880,0.05,'square',0.028);
     }
     // Escudo regenera fora de combate recente
@@ -675,7 +744,7 @@
     // Bases próximas
     nearBase=null; near.bases.forEach(b=>{ if(dist2(b.x,b.y,player.x,player.y) < 150*150) nearBase=b; });
     $('dockHint').classList.toggle('show', !!nearBase && !docked);
-    if(nearBase) setObjective('🛰️ <b>Base detectada!</b> Aperte <b>E</b> (ou toque em Atracar) para reparar e fazer upgrades com seu minério.');
+    if(nearBase) setObjective('🛰️ <b>Base detectada!</b> Aperte <b>E</b> (ou toque em Atracar) para reparar e pesquisar novas naves com seu minério.');
 
     // Colisão com planetas (empurra)
     near.planets.forEach(p=>{ const d=Math.hypot(player.x-p.x,player.y-p.y); const min=p.r+player.radius; if(d<min && d>0){ player.x=p.x+(player.x-p.x)/d*min; player.y=p.y+(player.y-p.y)/d*min; } });
@@ -856,16 +925,16 @@
       else drawSprite(ENEMY_SPRITES.chaser, x, y, ang, 34);
       ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(x-20,y-e.radius-13,40,4); ctx.fillStyle='#ff4d6d'; ctx.fillRect(x-20,y-e.radius-13,40*clamp(e.hp/e.maxHp,0,1),4);
     });
-    // Jogador: sprite pixel art da classe atual + chamas proporcionais ao tamanho
+    // Jogador: nave da árvore de pesquisa (PNG transparente) + chamas proporcionais ao tamanho
     if(!gameOver){
-      const px2=player.x-cam.x, py2=player.y-cam.y, spr=SHIP_SPRITES[player.evo];
-      const artImg=SHIP_ART[ART_FOR_STAGE[player.evo]];
-      const worldH = 42 * Math.pow(shipScale(), 0.8) * (1 + player.evo*0.07); // comprimento em px do mundo; cresce a cada compra e a cada classe
+      const px2=player.x-cam.x, py2=player.y-cam.y, spr=SHIP_SPRITES[Math.min(player.evo,6)];
+      const artImg=SHIP_ART_BY_ID[player.shipFile];
+      const worldH = 42 * Math.pow(shipScale(), 0.8) * (1 + player.evo*0.07); // comprimento em px do mundo; cresce a cada tier
       const worldW = (artImg.complete && artImg.naturalWidth) ? worldH * artImg.naturalWidth/artImg.naturalHeight : worldH * spr.gw/spr.gh;
-      // glow de presença (maior no Dreadnought)
-      if(player.evo>=4){ const gg=ctx.createRadialGradient(px2,py2,10,px2,py2,worldH*0.85); gg.addColorStop(0,'rgba(56,225,255,.16)'); gg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=gg; ctx.fillRect(px2-worldH,py2-worldH,worldH*2,worldH*2); }
+      // glow de presença (maior nos tiers altos)
+      if(player.tier>=6){ const gg=ctx.createRadialGradient(px2,py2,10,px2,py2,worldH*0.85); gg.addColorStop(0,'rgba(56,225,255,.16)'); gg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=gg; ctx.fillRect(px2-worldH,py2-worldH,worldH*2,worldH*2); }
       // chamas dos motores: múltiplas, atrás da nave, tamanho proporcional
-      const enginesN = player.evo===0?1 : player.evo<3?2 : player.evo<5?3 : 5;
+      const enginesN = player.tier<=1?1 : player.tier<4?2 : player.tier<7?3 : 5;
       const flameBase=(9+Math.random()*7+(keys['shift']?11:0))*(0.8+shipScale()*0.35);
       ctx.save(); ctx.translate(px2,py2); ctx.rotate(player.angle);
       for(let ei=0;ei<enginesN;ei++){ const off = enginesN===1?0 : (ei-(enginesN-1)/2)*(worldW*0.16); const fl=flameBase*(0.75+Math.random()*0.45);
@@ -880,8 +949,8 @@
       if(Math.floor(time*2.4)%2===0){ ctx.fillStyle='#ff4d6d'; ctx.fillRect(px2-Math.sin(player.angle)*worldW*0.34-2, py2+Math.cos(player.angle)*worldW*0.34-2, 4,4); }
       ctx.fillStyle='#3dff9a'; ctx.fillRect(px2+Math.sin(player.angle)*worldW*0.34-2, py2-Math.cos(player.angle)*worldW*0.34-2, 4,4);
       if(player.shield>2){ ctx.strokeStyle='rgba(56,225,255,'+(0.25+0.35*(player.shield/player.maxShield))+')'; ctx.lineWidth=2.5; ctx.beginPath(); ctx.arc(px2,py2, worldH*0.62+Math.sin(time*4)*2,0,Math.PI*2); ctx.stroke(); }
-      // nome da classe sob a nave (reforça a evolução)
-      ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='800 '+(11/camZoom+3)+'px system-ui'; ctx.textAlign='center'; ctx.fillText(SHIP_CLASSES[player.evo].name+' • '+shipScale().toFixed(1)+'×', px2, py2+worldH*0.68+16);
+      // nome da nave sob a nave (reforça a evolução)
+      ctx.fillStyle='rgba(255,255,255,.85)'; ctx.font='800 '+(11/camZoom+3)+'px system-ui'; ctx.textAlign='center'; ctx.fillText(currentShip().name+' • Tier '+player.tier+' • '+shipScale().toFixed(2)+'×', px2, py2+worldH*0.68+16);
     }
     ctx.restore();
     // Vinheta leve (em espaço de tela)
