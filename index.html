@@ -1058,15 +1058,13 @@
     const tierFactor=Math.max(0.65, 1-(player.tier-1)*0.04); // tiers altos = nave maior e mais pesada
     const mag=len(ax,ay); let _inputMag=0; let _desiredHeading=null;
     if(mag>0.15){ _desiredHeading=Math.atan2(ay,ax); _inputMag=Math.min(mag,1); ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); // zona morta 0.15: resíduo do joystick (ex. dx 0.02) não conta como input
-      // Empuxo decomposto em relação ao bico (sem caranguejo): empuxo total para frente, ao longo do bico, e só 0.18x para o lado — a nave empurra para onde o bico aponta, não para o lado
+      // Empuxo pesado e omnidirecional (como no início): acelera direto na direção pedida; o bico segue a velocidade, e o pouco atrito mantém a deriva/inércia
       const _th=380*tierFactor*boost*dt;
-      const _nx=Math.cos(player.angle), _ny=Math.sin(player.angle), _fwd=ax*_nx+ay*_ny, _lat=-ax*_ny+ay*_nx;
-      player.vx+=(_nx*_fwd+(-_ny)*_lat*0.18)*_th; player.vy+=(_ny*_fwd+(_nx)*_lat*0.18)*_th; }
+      player.vx+=ax*_th; player.vy+=ay*_th; }
     player.vx*=Math.pow(0.35,dt); player.vy*=Math.pow(0.35,dt); // pouco atrito = deriva/inércia forte
     const spd=len(player.vx,player.vy); const maxSpd=player.speed*boost;
     player.thrustFrac=clamp(Math.max(_inputMag, spd/maxSpd),0,1); // propulsor acompanha a velocidade/empuxo: 0 parado (stand by), 1 velocidade máxima
     if(spd>maxSpd){ player.vx=player.vx/spd*maxSpd; player.vy=player.vy/spd*maxSpd; }
-    { const _nx2=Math.cos(player.angle), _ny2=Math.sin(player.angle); let _vf=player.vx*_nx2+player.vy*_ny2, _vl=-player.vx*_ny2+player.vy*_nx2; _vl*=Math.pow(0.10,dt); player.vx=_nx2*_vf+(-_ny2)*_vl; player.vy=_ny2*_vf+(_nx2)*_vl; } // sem caranguejo: a velocidade lateral morre rápido, só a velocidade para frente mantém a inércia
     player.x+=player.vx*dt; player.y+=player.vy*dt;
     sysDmg=Math.max(0, sysDmg - dt*7); // sistemas se recuperam devagar
     player.recoil=Math.max(0, player.recoil - 60*dt); // recuo do canhão volta devagar
@@ -1083,7 +1081,7 @@
     if(_autoTarget && _bd<800*800) _aimAngle=Math.atan2(_autoTarget.y-player.y,_autoTarget.x-player.x); // inimigo perto: prioridade sobre o mouse
     else if(isCoarse){ if(spd>30) _aimAngle=Math.atan2(player.vy,player.vx); }
     else _aimAngle=Math.atan2((cam.y+mouse.y/camZoom)-player.y,(cam.x+mouse.x/camZoom)-player.x); // sem inimigo: mouse (desktop)
-    if(_desiredHeading!==null) _turnHull(_desiredHeading); // com input: bico vira para a direção do joystick no ritmo pesado (1.0 rad/s) — mesmo que demore, a nave não anda de lado
+    if(_desiredHeading!==null) _turnHull(_desiredHeading, 2.0*_hullTf); // com input: bico acompanha o joystick de perto (2.0 rad/s), sem ficar lateralizado
     else if(spd>30) _turnHull(Math.atan2(player.vy,player.vx)); // sem input: bico segue a direção da deriva; parado (spd<=30) o casco fica congelado — nunca vira para mirar/atirar
     _turnTurret(_aimAngle); // canhão mira automático no inimigo mesmo com o casco parado
 
