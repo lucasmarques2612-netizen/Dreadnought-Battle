@@ -915,7 +915,9 @@
   joyEl.addEventListener('touchcancel', joyTouchEnd); // toque interrompido (gesto do sistema, dedo fora da tela): também solta o joystick
   window.addEventListener('touchend', joyTouchEnd); // dedo levantado fora do joystick: só solta se for o toque do joystick
   window.addEventListener('pointerup', e=>{ if(joyTouchId===null || e.pointerId===joyTouchId){ if(joy.active) joyReset(); } }); // pointerup não carrega identifier de toque: só solta se não houver toque de joystick ativo
-  window.addEventListener('blur', ()=>{ if(joy.active) joyReset(); });
+  window.addEventListener('touchend', e=>{ if(e.touches.length===0){ joyReset(); firingMobile=false; fireTouchId=null; boostingMobile=false; boostTouchId=null; } }); // rede de segurança: se nenhum dedo está na tela, nenhum input pode ficar preso
+  window.addEventListener('touchcancel', e=>{ if(e.touches.length===0){ joyReset(); firingMobile=false; fireTouchId=null; boostingMobile=false; boostTouchId=null; } });
+  window.addEventListener('blur', ()=>{ for(const k in keys) keys[k]=false; joyReset(); firingMobile=false; fireTouchId=null; boostingMobile=false; boostTouchId=null; }); // perder o foco limpa tudo: tecla presa ('d' = 90° para a direita) não pode segurar o casco
   $('btnFire').addEventListener('touchstart', e=>{ const t=e.changedTouches[0]; fireTouchId=t.identifier; firingMobile=true; e.preventDefault(); }, {passive:false});
   $('btnFire').addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===fireTouchId){ firingMobile=false; fireTouchId=null; } } });
   $('btnFire').addEventListener('touchcancel', e=>{ for(const t of e.changedTouches){ if(t.identifier===fireTouchId){ firingMobile=false; fireTouchId=null; } } });
