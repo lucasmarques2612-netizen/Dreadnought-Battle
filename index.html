@@ -907,9 +907,14 @@
   // Joystick
   const joyEl=$('joystick'), stickEl=$('stick');
   function joyMove(t){ const r=joyEl.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2; let dx=t.clientX-cx, dy=t.clientY-cy; const d=len(dx,dy); const max=38; if(d>max){ dx=dx/d*max; dy=dy/d*max; } stickEl.style.transform='translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))'; joy.dx=dx/max; joy.dy=dy/max; }
+  function joyReset(){ joy.active=false; joy.dx=0; joy.dy=0; stickEl.style.transform='translate(-50%,-50%)'; } // soltar o joystick trava o casco: sem input, sem giro
   joyEl.addEventListener('touchstart', e=>{ joy.active=true; joyMove(e.touches[0]); e.preventDefault(); }, {passive:false});
   joyEl.addEventListener('touchmove', e=>{ if(joy.active) joyMove(e.touches[0]); e.preventDefault(); }, {passive:false});
-  joyEl.addEventListener('touchend', ()=>{ joy.active=false; joy.dx=0; joy.dy=0; stickEl.style.transform='translate(-50%,-50%)'; });
+  joyEl.addEventListener('touchend', joyReset);
+  joyEl.addEventListener('touchcancel', joyReset); // toque interrompido (gesto do sistema, dedo fora da tela): também solta o joystick
+  window.addEventListener('touchend', ()=>{ if(joy.active) joyReset(); }); // dedo levantado fora do joystick
+  window.addEventListener('pointerup', ()=>{ if(joy.active) joyReset(); });
+  window.addEventListener('blur', ()=>{ if(joy.active) joyReset(); });
   $('btnFire').addEventListener('touchstart', e=>{ firingMobile=true; e.preventDefault(); }, {passive:false});
   $('btnFire').addEventListener('touchend', ()=>firingMobile=false);
   $('btnBoost').addEventListener('touchstart', e=>{ boostingMobile=true; e.preventDefault(); }, {passive:false});
@@ -1042,18 +1047,19 @@
     boostCur += (boostTarget-boostCur)*Math.min(1,dt*2.2); // turbo sobe devagar (pesado)
     const boost=boostCur;
     const tierFactor=Math.max(0.65, 1-(player.tier-1)*0.04); // tiers altos = nave maior e mais pesada
-    const mag=len(ax,ay); let _desiredHeading=null;
-    if(mag>0.01){ ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); _desiredHeading=Math.atan2(ay,ax);
+    const mag=len(ax,ay); let _desiredHeading=null; let _inputMag=0;
+    if(mag>0.15){ _inputMag=Math.min(mag,1); ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); _desiredHeading=Math.atan2(ay,ax); // zona morta 0.15: resíduo do joystick (ex. dx 0.02) não conta como input — sem input, o casco não gira
       // Empuxo pesado: quase todo ao longo do nariz; o joystick de lado quase não empurra de lado (0.18x) — a nave deriva para a frente com inércia enquanto o casco gira devagar, e a curva se fecha quando o nariz alinha com a direção pedida
       const _nx=Math.cos(player.angle), _ny=Math.sin(player.angle), _fwd=ax*_nx+ay*_ny, _lat=-ax*_ny+ay*_nx, _th=380*tierFactor*boost*dt;
       player.vx+=(_nx*_fwd + (-_ny)*_lat*0.18)*_th; player.vy+=(_ny*_fwd + _nx*_lat*0.18)*_th; }
     player.vx*=Math.pow(0.35,dt); player.vy*=Math.pow(0.35,dt); // pouco atrito = deriva/inércia forte
     const spd=len(player.vx,player.vy); const maxSpd=player.speed*boost;
+    player.thrustFrac=clamp(Math.max(_inputMag, spd/maxSpd),0,1); // propulsor acompanha a velocidade/empuxo: 0 parado (stand by), 1 velocidade máxima
     if(spd>maxSpd){ player.vx=player.vx/spd*maxSpd; player.vy=player.vy/spd*maxSpd; }
     player.x+=player.vx*dt; player.y+=player.vy*dt;
     sysDmg=Math.max(0, sysDmg - dt*7); // sistemas se recuperam devagar
     player.recoil=Math.max(0, player.recoil - 60*dt); // recuo do canhão volta devagar
-    if(spd>20) spawnParticles(player.x-Math.cos(player.angle)*shipNose(), player.y-Math.sin(player.angle)*shipNose(), boost>1?'#ffd23f':'#38e1ff', Math.max(1,Math.round(shipScale())), 22+shipScale()*8); // rastro sai da popa (não de dentro do casco maior)
+    if(spd>20) spawnParticles(player.x-Math.cos(player.angle)*shipNose(), player.y-Math.sin(player.angle)*shipNose(), boost>1?'#ffd23f':'#38e1ff', Math.max(1,Math.round(shipScale()*(0.3+0.7*player.thrustFrac))), (22+shipScale()*8)*(0.5+0.5*player.thrustFrac)); // rastro sai da popa e acompanha a velocidade
     if(player.hp/player.maxHp<0.25 && Math.random()<dt*8){ spawnSmoke(player.x,player.y,1); spawnParticles(player.x,player.y,'#ffb347',1,40); } // casco crítico: fumaça e faíscas contínuas
 
     // Mira automática: o canhão mira sozinho no inimigo mais próximo (até 800px) em todas as plataformas
@@ -1324,9 +1330,10 @@
       if(player.tier>=6){ const gg=ctx.createRadialGradient(px2,py2,10,px2,py2,worldH*0.85); gg.addColorStop(0,'rgba(56,225,255,.16)'); gg.addColorStop(1,'rgba(0,0,0,0)'); ctx.fillStyle=gg; ctx.fillRect(px2-worldH,py2-worldH,worldH*2,worldH*2); }
       // chamas dos motores: múltiplas, atrás da nave, tamanho proporcional
       const enginesN = player.tier<=1?1 : player.tier<4?2 : player.tier<7?3 : 5;
-      const flameBase=(9+Math.random()*7+(keys['shift']?11:0))*(0.8+shipScale()*0.35)*1.7; // x1.7 p/ manter a proporção com a nave maior
-      const fT=Math.max(4, worldH*0.09); // espessura da chama, proporcional à nave
-      ctx.save(); ctx.translate(px2,py2); ctx.rotate(player.angle);
+      const _tf=player.thrustFrac||0, _flameLen=0.15+0.85*_tf; // parado = stand by (~15%, chama curta e fraca); andando = acompanha a velocidade
+      const flameBase=(9+Math.random()*7+(keys['shift']?11:0))*(0.8+shipScale()*0.35)*1.7*_flameLen;
+      const fT=Math.max(4, worldH*0.09)*(0.7+0.3*_tf); // espessura também acompanha a velocidade
+      ctx.save(); ctx.translate(px2,py2); ctx.rotate(player.angle); ctx.globalAlpha=0.25+0.75*_tf; // stand by fraco, velocidade máxima brilhante
       for(let ei=0;ei<enginesN;ei++){ const off = enginesN===1?0 : (ei-(enginesN-1)/2)*(worldW*0.16); const fl=flameBase*(0.75+Math.random()*0.45);
         ctx.fillStyle='rgba(56,225,255,.85)'; ctx.fillRect(-worldH/2-fl, off-fT/2, fl*0.55, fT);
         ctx.fillStyle='rgba(255,159,67,.95)'; ctx.beginPath(); ctx.moveTo(-worldH/2,-fT*0.75+off); ctx.lineTo(-worldH/2-fl,off); ctx.lineTo(-worldH/2,fT*0.75+off); ctx.closePath(); ctx.fill();
