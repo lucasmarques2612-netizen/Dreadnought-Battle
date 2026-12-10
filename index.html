@@ -1002,7 +1002,8 @@
 
   // ---------- Fluxo ----------
   function resetGame(){
-    player.x=0;player.y=0;player.vx=0;player.vy=0;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='type03-main-cannon-tier01';player.cannonsOwned=['type03-main-cannon-tier01'];player.slotCannons={S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null};player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; boostCur=1;
+    player.x=0;player.y=0;player.vx=0;player.vy=0;player.angle=-Math.PI/2;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='type03-main-cannon-tier01';player.cannonsOwned=['type03-main-cannon-tier01'];player.slotCannons={S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null};player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; boostCur=1;
+    joyReset(); firingMobile=false; boostingMobile=false; fireTouchId=null; boostTouchId=null; player.thrustFrac=0; for(const k in keys) keys[k]=false; // reinício limpo: casco para cima, sem joystick/tecla/tiro presos da partida anterior
     destroyed.clear(); chunks.clear();
     [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>o.active=false);
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
@@ -1044,6 +1045,7 @@
     starTimer-=dt; if(starTimer<=0 && !shootingStar){ shootingStar={x:player.x+(Math.random()-0.5)*1600,y:player.y+(Math.random()-0.5)*1200,vx:520+Math.random()*300,vy:180+Math.random()*120,life:1.1}; starTimer=5+Math.random()*7; }
     if(shootingStar){ shootingStar.x+=shootingStar.vx*dt; shootingStar.y+=shootingStar.vy*dt; shootingStar.life-=dt; if(shootingStar.life<=0) shootingStar=null; }
     // Movimento
+    if(!joy.active){ joy.dx=0; joy.dy=0; } else if(joyTouchId===null){ joyReset(); } // sanitizador por frame: joystick inativo não pode ter dx/dy; ativo sem toque rastreado é estado inconsistente — sem isso um valor preso vira o casco para a direita
     let ax=0, ay=0;
     if(keys['w']||keys['arrowup']) ay-=1; if(keys['s']||keys['arrowdown']) ay+=1;
     if(keys['a']||keys['arrowleft']) ax-=1; if(keys['d']||keys['arrowright']) ax+=1;
