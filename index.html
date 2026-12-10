@@ -260,7 +260,7 @@
           <span class="kbd">P</span><span>pausar</span>
         </div>
         <p style="font-size:12.5px;color:var(--muted);margin-top:12px">📱 No celular: joystick esquerdo move, botão vermelho atira (mira automática no inimigo mais perto).</p>
-        <div style="font-size:10px;color:var(--muted);margin-top:8px">Versão 10/12 07:02 -03</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:8px">Versão 10/12 08:59 -03</div>
         <button class="btn-primary" id="startBtn">▶ Começar a jogar</button>
       </div>
     </div>
@@ -336,7 +336,7 @@
       <button class="small-btn" id="fsBtn">⛶ Tela cheia</button>
       <button class="small-btn" id="debugBtn">🔧 Debug</button>
     </div>
-    <span style="font-size:10px;color:var(--muted)">v 10/12 07:02 -03</span>
+    <span style="font-size:10px;color:var(--muted)">v 10/12 08:59 -03</span>
   </footer>
 </div>
 
@@ -548,6 +548,9 @@
     {id:'type06-railgun-tier09', name:"Siege Railgun / Energy Beam - Tier 9", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:6.1, rateMul:1.82, bulletSpeed:1200, color:'#c084fc', cost:250, tier:9, type:'type06-railgun', file:'type06-railgun-tier09.png'},
     {id:'type06-railgun-tier10', name:"Siege Railgun / Energy Beam - Tier 10", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:6.55, rateMul:1.75, bulletSpeed:1200, color:'#c084fc', cost:275, tier:10, type:'type06-railgun', file:'type06-railgun-tier10.png'}
   ];
+  // Calibre (mm fictício, +10% por tier) e tipo de dano por tipo de canhão — o dano é por pixel a pixel: calibre e tipo (cinético/explosivo/laser) definem o efeito do impacto, o tamanho da queimadura e a profundidade da treliça; o dano de HP continua sendo o dmgMul existente
+  const CANNON_CALIBER={'type01-ciws':{cal:20,dmgType:'kinetic'},'type02-autocannon':{cal:40,dmgType:'kinetic'},'type03-main-cannon':{cal:120,dmgType:'kinetic'},'type04-heavy-artillery':{cal:200,dmgType:'explosive'},'type05-missile-vls':{cal:150,dmgType:'explosive'},'type06-railgun':{cal:180,dmgType:'laser'}};
+  CANNONS.forEach(c=>{ const t=CANNON_CALIBER[c.type]||{cal:50,dmgType:'kinetic'}; c.caliber=Math.round(t.cal*(1+(c.tier-1)*0.10)); c.dmgType=t.dmgType; });
   const CANNON_BY_ID={}; CANNONS.forEach(c=>CANNON_BY_ID[c.id]=c);
   function currentCannon(){ return CANNON_BY_ID[player.cannonId]||CANNONS[0]; }
   function effFireRate(){ return player.fireRate*currentCannon().rateMul; } // cadência efetiva com o canhão equipado
@@ -664,15 +667,15 @@
       p.active=true; p.x=x; p.y=y; p.vx=Math.cos(a)*s; p.vy=Math.sin(a)*s;
       p.max=p.life=0.10+Math.random()*0.05; p.size=2.5+Math.random()*1.5; p.color=i===0?'#ffffff':(color||'#aef7ff'); p.alpha=1; p.soft=false; }
   }
-  // Impacto por tipo de arma (estilo SOLFALL): canhão = impacto pequeno; míssil = explosão média; railgun/torpedo = bola de fogo grande
+  // Impacto por tipo de dano (estilo SOLFALL): cinético = faíscas e poucos destroços; explosivo = explosão maior, fogo e destroços; laser = clarão branco/violeta intenso, sem destroços (a blindagem vaporiza)
   function spawnImpact(x,y,color,kind){
     const k=kind||1;
-    if(k===3){ spawnParticles(x,y,color||'#ffd23f',14,200); spawnSmoke(x,y,6); spawnDebris(x,y,6); spawnFlash(x,y,0,'#ff9f43',2.2); }
+    if(k===3){ spawnFlash(x,y,0,'#e9d5ff',1.8); spawnParticles(x,y,'#ffffff',6,220); spawnParticles(x,y,color||'#c084fc',4,160); spawnSmoke(x,y,1); }
     else if(k===2){ spawnParticles(x,y,color||'#ffd23f',8,160); spawnSmoke(x,y,4); spawnDebris(x,y,3); spawnFlash(x,y,0,'#ff9f43',1.5); }
-    else { spawnParticles(x,y,color||'#ffd23f',4,120); spawnSmoke(x,y,2); }
+    else { spawnParticles(x,y,color||'#ffd23f',4,120); spawnSmoke(x,y,2); spawnDebris(x,y,2); }
   }
-  // Tipo de impacto do canhão: Type05 míssil/VLS = 2, Type06 railgun = 3, demais = 1
-  function cannonImpactKind(c){ if(!c) return 1; if(c.type==='type05-missile-vls') return 2; if(c.type==='type06-railgun') return 3; return 1; }
+  // Tipo de impacto do canhão, a partir do dmgType: laser = 3, explosivo = 2, cinético = 1
+  function cannonImpactKind(c){ if(!c) return 1; if(c.dmgType==='laser') return 3; if(c.dmgType==='explosive') return 2; return 1; }
   // Ponto do mundo -> coordenadas locais da nave (mesma convenção de slotWorldPos: x -0.5..0.5 de worldW, y -0.5..0.5 de worldH, nariz em -0.5)
   function worldToShipLocal(x,y,sx,sy,angle,worldW,worldH){
     const a=angle+Math.PI/2, ca=Math.cos(-a), sa=Math.sin(-a), dx=x-sx, dy=y-sy;
@@ -686,14 +689,17 @@
     if(list.length>=cap){ let wi=0; for(let i=1;i<list.length;i++){ if(list[i].sev<list[wi].sev || (list[i].sev===list[wi].sev && list[i].age>list[wi].age)) wi=i; } list[wi]=s; return; }
     list.push(s);
   }
-  function addPlayerDmgSpot(x,y,kind){
+  // Calibre maior = buraco de queimadura maior; laser (sev 3): buraco pequeno e profundo com treliça, sem fogo (vaporiza a blindagem); explosivo (sev 2): fogo persistente
+  function addPlayerDmgSpot(x,y,kind,cal){
     const sz=shipWorldSize(), loc=worldToShipLocal(x,y,player.x,player.y,player.angle,sz.w,sz.h), sev=kind||1;
-    addDmgSpot(player.dmgSpots, 24, loc.lx, loc.ly, sz.h*(0.035+0.015*sev), sev, sev>=2 ? (sev===2? 4+Math.random()*2 : 6+Math.random()*2) : 0);
+    const calF=cal?clamp(0.6+cal/120,0.6,3):1;
+    addDmgSpot(player.dmgSpots, 24, loc.lx, loc.ly, sz.h*(0.035+0.015*sev)*(sev===3?0.55*calF:calF), sev, sev===2 ? 4+Math.random()*2 : 0);
   }
-  function addShipDmgSpot(e,x,y,kind){
+  function addShipDmgSpot(e,x,y,kind,cal){
     if(!e.dmgSpots) e.dmgSpots=[];
     const w=(e.capSize||165)*0.6, h=e.capSize||165, loc=worldToShipLocal(x,y,e.x,e.y,e.hullAngle||0,w,h), sev=kind||1;
-    addDmgSpot(e.dmgSpots, 12, loc.lx, loc.ly, h*(0.035+0.015*sev), sev, sev>=2 ? (sev===2? 4+Math.random()*2 : 6+Math.random()*2) : 0);
+    const calF=cal?clamp(0.6+cal/120,0.6,3):1;
+    addDmgSpot(e.dmgSpots, 12, loc.lx, loc.ly, h*(0.035+0.015*sev)*(sev===3?0.55*calF:calF), sev, sev===2 ? 4+Math.random()*2 : 0);
   }
   // Treliça em losango (armação interna exposta, estilo SOLFALL) dentro do clip atual; x0,y0,x1,y1 = caixa a cobrir
   function drawDiamondLattice(x0,y0,x1,y1,step,lw){
@@ -728,8 +734,8 @@
     const sz=shipWorldSize(); emitOne(player.dmgSpots, player.x, player.y, player.angle, sz.w, sz.h);
     for(const e of enemies){ if(e.active && e.type==='capital' && e.dmgSpots) emitOne(e.dmgSpots, e.x, e.y, e.hullAngle||0, (e.capSize||165)*0.6, e.capSize||165); }
   }
-  function fireBullet(pool,x,y,angle,speed,dmg,friendly,color,kind){
-    const b=getFrom(pool); if(!b) return; b.active=true;b.x=x;b.y=y;b.vx=Math.cos(angle)*speed;b.vy=Math.sin(angle)*speed;b.life=1.15;b.dmg=dmg;b.friendly=friendly;b.color=color||(friendly?'#aef7ff':'#ff8fab');b.kind=kind||1;
+  function fireBullet(pool,x,y,angle,speed,dmg,friendly,color,kind,cal){
+    const b=getFrom(pool); if(!b) return; b.active=true;b.x=x;b.y=y;b.vx=Math.cos(angle)*speed;b.vy=Math.sin(angle)*speed;b.life=1.15;b.dmg=dmg;b.friendly=friendly;b.color=color||(friendly?'#aef7ff':'#ff8fab');b.kind=kind||1;b.cal=cal||(friendly?0:30); // cal = calibre em mm (tiro inimigo comum: cinético 30mm)
   }
 
   // ---------- Pixel Art: sprites gerados pixel a pixel (apontando para CIMA, girados na hora de desenhar) ----------
@@ -803,6 +809,39 @@
   // ---------- NOVA ART OFICIAL: PNGs com FUNDO TRANSPARENTE (substituem o desenho procedural do jogador) ----------
   // Arte oficial: 32 PNGs transparentes, um por nave (4 antigos ship-*.png ficam só como reserva)
   const SHIP_ART_BY_ID={}; SHIPS.forEach(sh=>{ const im=new Image(); im.src=sh.art; SHIP_ART_BY_ID[sh.id]=im; });
+  // Máscaras de alfa para colisão por pixel: ao carregar cada PNG da nave, guarda só o canal alfa (Uint8Array) para testar se um ponto toca o casco de verdade. Sem máscara (arte ainda carregando ou getImageData bloqueado) o teste cai para o círculo antigo.
+  const SHIP_MASK_BY_ID={}; // shipFile -> {w,h,alpha} | undefined (ainda sem máscara)
+  function buildShipMask(img){ try{ const w=img.naturalWidth, h=img.naturalHeight; if(!w||!h) return null; const c=document.createElement('canvas'); c.width=w; c.height=h; const g=c.getContext('2d'); g.drawImage(img,0,0); const d=g.getImageData(0,0,w,h).data; const alpha=new Uint8Array(w*h); for(let i=0;i<w*h;i++) alpha[i]=d[i*4+3]; return {w:w,h:h,alpha:alpha}; }catch(e){ return null; } }
+  SHIPS.forEach(sh=>{ const im=SHIP_ART_BY_ID[sh.id]; if(im.complete && im.naturalWidth) SHIP_MASK_BY_ID[sh.id]=buildShipMask(im); else im.addEventListener('load', ()=>{ SHIP_MASK_BY_ID[sh.id]=buildShipMask(im); }); });
+  // Teste por pixel: lx,ly em -0.5..0.5 (mesma convenção de worldToShipLocal); true quando o ponto toca um pixel opaco do casco; null = máscara ainda não pronta
+  function shipPixelHit(file, lx, ly){
+    const m=SHIP_MASK_BY_ID[file]; if(!m) return null;
+    const px=Math.floor((lx+0.5)*m.w), py=Math.floor((ly+0.5)*m.h);
+    if(px<0||py<0||px>=m.w||py>=m.h) return false;
+    return m.alpha[py*m.w+px]>32;
+  }
+  // Teste por pixel ao longo do trajeto (posição anterior -> atual): evita atravessar asa fina entre frames. Retorna o ponto de impacto {x,y}, false (sem acerto) ou null (sem máscara)
+  function shipPixelHitPath(file,x0,y0,x1,y1,sx,sy,angle,worldW,worldH){
+    const m=SHIP_MASK_BY_ID[file]; if(!m) return null;
+    for(let t=0;t<=1.0001;t+=0.5){ const px=x0+(x1-x0)*t, py=y0+(y1-y0)*t; const loc=worldToShipLocal(px,py,sx,sy,angle,worldW,worldH); if(shipPixelHit(file,loc.lx,loc.ly)) return {x:px,y:py}; }
+    return false;
+  }
+  // Colisão por pixel do jogador: caixa barata do casco, depois amostra da máscara ao longo do trajeto. Sem máscara usa o círculo antigo. Retorna o ponto de impacto ou null.
+  function playerPixelHit(bx,by,px,py){
+    const sz=shipWorldSize(), hw=sz.w/2, hh=sz.h/2;
+    const dx=bx-player.x, dy=by-player.y, dx0=(px===undefined?bx:px)-player.x, dy0=(py===undefined?by:py)-player.y;
+    if((Math.abs(dx)>hw+hh||Math.abs(dy)>hw+hh) && (Math.abs(dx0)>hw+hh||Math.abs(dy0)>hw+hh)) return null;
+    const r=shipPixelHitPath(player.shipFile, px===undefined?bx:px, py===undefined?by:py, bx,by, player.x,player.y,player.angle,sz.w,sz.h);
+    if(r===null) return dist2(bx,by,player.x,player.y)<player.radius*player.radius ? {x:bx,y:by} : null;
+    return r||null;
+  }
+  // Colisão por pixel do mini-boss capital (usa a arte da nave capital). Retorna o ponto de impacto ou null.
+  function capitalPixelHit(e,bx,by,px,py){
+    const w=(e.capSize||165)*0.6, h=e.capSize||165;
+    const r=shipPixelHitPath(e.artId, px,py,bx,by, e.x,e.y,e.hullAngle||0,w,h);
+    if(r===null) return dist2(bx,by,e.x,e.y)<e.radius*e.radius ? {x:bx,y:by} : null;
+    return r||null;
+  }
   // Sombreamento cinematográfico recortado pela silhueta da arte (source-atop): luz suave de cima, sombra embaixo e nas laterais + luz de contorno na proa. Sem shadowBlur.
   function drawShipArt(img, x, y, angle, worldH, shade){
     if(!img.complete || !img.naturalWidth) return false;
@@ -1183,7 +1222,7 @@
         const sp=slotWorldPos(slot,_ww,_wh);
         const dmgMul=slot.type==='main'?1:0.7;
         const _mLen=(slot.size||0.1)*_wh; // boca do canhão = ponta do canhão no slot
-        fireBullet(bullets, sp.x+Math.cos(_ta)*12, sp.y+Math.sin(_ta)*12, _ta+(Math.random()-0.5)*0.03, sc.bulletSpeed, player.damage*dmgMul*sc.dmgMul, true, sc.color, cannonImpactKind(sc));
+        fireBullet(bullets, sp.x+Math.cos(_ta)*12, sp.y+Math.sin(_ta)*12, _ta+(Math.random()-0.5)*0.03, sc.bulletSpeed, player.damage*dmgMul*sc.dmgMul, true, sc.color, cannonImpactKind(sc), sc.caliber);
         spawnMuzzleFlash(sp.x+Math.cos(_ta)*(12+_mLen), sp.y+Math.sin(_ta)*(12+_mLen), _ta, sc.color);
       });
       beep(880,0.05,'square',0.028);
@@ -1230,23 +1269,27 @@
         // canhão do capital: mira rápido no jogador, sempre
         const _ta=Math.atan2(dy,dx), _tdiff=Math.atan2(Math.sin(_ta-e.turretAngle),Math.cos(_ta-e.turretAngle)); e.turretAngle+=clamp(_tdiff,-4*dt,4*dt);
       }
-      if(e.type==='capital' && e.shootCd<=0 && d<700){ e.shootCd=1.2; e.recoil=6; const _ca=e.turretAngle; spawnMuzzleFlash(e.x+Math.cos(_ca)*(e.capSize||165)*0.5, e.y+Math.sin(_ca)*(e.capSize||165)*0.5, _ca, '#ff8fab'); [-0.18,0,0.18].forEach(off=>fireBullet(eBullets, e.x+Math.cos(_ca)*(e.capSize||165)*0.5, e.y+Math.sin(_ca)*(e.capSize||165)*0.5, _ca+off, 330, 14, false, '#ff8fab', 2)); } // mini-boss: rajada de 3 tiros ao longo do canhão (não do casco)
+      if(e.type==='capital' && e.shootCd<=0 && d<700){ e.shootCd=1.2; e.recoil=6; const _ca=e.turretAngle; spawnMuzzleFlash(e.x+Math.cos(_ca)*(e.capSize||165)*0.5, e.y+Math.sin(_ca)*(e.capSize||165)*0.5, _ca, '#ff8fab'); [-0.18,0,0.18].forEach(off=>fireBullet(eBullets, e.x+Math.cos(_ca)*(e.capSize||165)*0.5, e.y+Math.sin(_ca)*(e.capSize||165)*0.5, _ca+off, 330, 14, false, '#ff8fab', 2, 120)); } // mini-boss: rajada explosiva 120mm de 3 tiros ao longo do canhão (não do casco)
       else if(e.type!=='kamikaze' && e.type!=='swarm' && e.type!=='capital' && e.shootCd<=0 && d<560){ e.shootCd= e.type==='tank'?1.5:2.1; const _ea=Math.atan2(dy,dx); spawnMuzzleFlash(e.x+Math.cos(_ea)*14, e.y+Math.sin(_ea)*14, _ea, '#ff8fab'); fireBullet(eBullets, e.x,e.y, _ea, 330, e.type==='tank'?13:8, false); }
-      if(d < e.radius+player.radius+2){
-        if(e.type==='kamikaze'){ addPlayerDmgSpot(e.x,e.y,2); damagePlayer(26); spawnSmoke(e.x,e.y,8); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y,6); e.active=false; beep(160,0.25,'sawtooth',0.07); }
-        else { damagePlayer(10*dt*8); }
+      if(e.type==='kamikaze'){
+        // contato por pixel: o kamikaze só explode quando toca um pixel do casco (testa o centro e o bico dele)
+        if(playerPixelHit(e.x,e.y) || (d>0 && playerPixelHit(e.x+dx/d*e.radius, e.y+dy/d*e.radius))){ addPlayerDmgSpot(e.x,e.y,2,120); damagePlayer(26); spawnSmoke(e.x,e.y,8); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y,6); e.active=false; beep(160,0.25,'sawtooth',0.07); }
       }
+      else if(d < e.radius+player.radius+2){ damagePlayer(10*dt*8); }
     });
 
     // Balas do jogador
     bullets.forEach(b=>{
       if(!b.active) return; b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt; if(b.life<=0){ b.active=false; return; }
-      // vs inimigos
-      for(const e of enemies){ if(!e.active) continue; if(dist2(b.x,b.y,e.x,e.y) < e.radius*e.radius){ e.hp-=b.dmg; b.active=false; spawnImpact(b.x,b.y,b.color,b.kind||1); if(e.type==='capital') addShipDmgSpot(e,b.x,b.y,b.kind||1); spawnDmgNum(b.x,b.y,b.dmg,b.color||'#ffd23f',false);
+      // vs inimigos (capital: colisão por pixel na arte da nave; demais: círculo)
+      for(const e of enemies){ if(!e.active) continue; let hitPt=null;
+        if(e.type==='capital'){ const _hh=(e.capSize||165)/2; if(dist2(b.x,b.y,e.x,e.y) < (_hh+60)*(_hh+60)) hitPt=capitalPixelHit(e,b.x,b.y,b.x-b.vx*dt,b.y-b.vy*dt); }
+        else if(dist2(b.x,b.y,e.x,e.y) < e.radius*e.radius){ hitPt={x:b.x,y:b.y}; }
+        if(!hitPt) continue; e.hp-=b.dmg; b.active=false; spawnImpact(hitPt.x,hitPt.y,b.color,b.kind||1); if(e.type==='capital') addShipDmgSpot(e,hitPt.x,hitPt.y,b.kind||1,b.cal||0); spawnDmgNum(hitPt.x,hitPt.y,b.dmg,b.color||'#ffd23f',false);
         if(e.hp<=0){ e.active=false; player.score+= e.type==='capital'?500: e.type==='tank'?120: e.type==='kamikaze'?60: e.type==='swarm'?40:80; spawnSmoke(e.x,e.y, e.type==='capital'?8:7); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y, e.type==='capital'?8:6); if(e.type==='capital'){ spawnFlash(e.x,e.y,0,'#ff9f43',3); spawnParticles(e.x,e.y,'#ff9f43',12,200); spawnDebris(e.x,e.y,12); if(e.dmgSpots) e.dmgSpots.length=0; } beep(240,0.12,'square',0.05);
           if(e.type==='capital'){ const drops=8+Math.floor(Math.random()*5); for(let i=0;i<drops;i++){ const p=getFrom(pickups); if(p){ p.active=true;p.x=e.x;p.y=e.y;p.vx=(Math.random()-0.5)*90;p.vy=(Math.random()-0.5)*90;p.life=16;p.val=1; } } }
           else if(Math.random()<0.35){ const p=getFrom(pickups); if(p){ p.active=true;p.x=e.x;p.y=e.y;p.vx=(Math.random()-0.5)*40;p.vy=(Math.random()-0.5)*40;p.life=14;p.val=1; } }
-          updateHUD(); } break; } }
+          updateHUD(); } break; }
       if(!b.active) return;
       // vs asteroides
       for(const a of near.asteroids){ if(dist2(b.x,b.y,a.x,a.y) < a.r*a.r){ a.hp-=b.dmg; b.active=false; spawnImpact(b.x,b.y,b.color,b.kind||1); spawnDmgNum(b.x,b.y,b.dmg,b.color||'#c9a06a',false);
@@ -1257,9 +1300,10 @@
           const drops=2+Math.floor(Math.random()*3); for(let i=0;i<drops;i++){ const p=getFrom(pickups); if(p){ p.active=true;p.x=a.x;p.y=a.y;p.vx=(Math.random()-0.5)*90;p.vy=(Math.random()-0.5)*90;p.life=16;p.val=1; } }
           beep(180,0.14,'triangle',0.06); updateHUD(); } break; } }
     });
-    // Balas inimigas
+    // Balas inimigas (colisão por pixel no casco do jogador, ao longo do trajeto do projétil)
     eBullets.forEach(b=>{ if(!b.active) return; b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt; if(b.life<=0){ b.active=false; return; }
-      if(dist2(b.x,b.y,player.x,player.y) < player.radius*player.radius){ b.active=false; spawnImpact(b.x,b.y,'#ff8fab',b.kind||1); addPlayerDmgSpot(b.x,b.y,b.kind||1); spawnDmgNum(player.x,player.y-14,b.dmg,'#ff6b6b',true); damagePlayer(b.dmg); } });
+      const hitPt=playerPixelHit(b.x,b.y,b.x-b.vx*dt,b.y-b.vy*dt);
+      if(hitPt){ b.active=false; spawnImpact(hitPt.x,hitPt.y,'#ff8fab',b.kind||1); addPlayerDmgSpot(hitPt.x,hitPt.y,b.kind||1,b.cal||0); spawnDmgNum(player.x,player.y-14,b.dmg,'#ff6b6b',true); damagePlayer(b.dmg); } });
 
     // Colisão jogador x asteroide
     near.asteroids.forEach(a=>{ const d=Math.hypot(player.x-a.x,player.y-a.y); const min=a.r+player.radius-4; if(d<min&&d>0){ player.x=a.x+(player.x-a.x)/d*min; player.y=a.y+(player.y-a.y)/d*min; damagePlayer(6*dt*10); } a.rot+=a.vr*dt; });
@@ -1290,7 +1334,7 @@
     document.querySelector('#hpBar i').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
     document.querySelector('#shBar i').style.width=clamp(player.shield/player.maxShield*100,0,100)+'%';
     $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield)); updateReloadUI(); updateDamageMonitor();
-    const dp=$('debugPanel'); if(dp && !dp.classList.contains('hidden')) dp.textContent='joystick: '+(DBG.joy?'SIM':'não')+'  dx '+DBG.dx.toFixed(2)+'  dy '+DBG.dy.toFixed(2)+'\n_desejado: '+(DBG.des===null?'—':Math.round(_deg360(DBG.des))+'°')+'\ncasco: '+Math.round(_deg360(DBG.hull))+'°  (0=dir 90=baixo 180=esq 270=cima)\nvelocidade: '+Math.round(DBG.spd)+'\ncanhão: '+Math.round(_deg360(DBG.tur))+'°'; } }
+    const dp=$('debugPanel'); if(dp && !dp.classList.contains('hidden')) dp.textContent='joystick: '+(DBG.joy?'SIM':'não')+'  dx '+DBG.dx.toFixed(2)+'  dy '+DBG.dy.toFixed(2)+'\n_desejado: '+(DBG.des===null?'—':Math.round(_deg360(DBG.des))+'°')+'\ncasco: '+Math.round(_deg360(DBG.hull))+'°  (0=dir 90=baixo 180=esq 270=cima)\nvelocidade: '+Math.round(DBG.spd)+'\ncanhão: '+Math.round(_deg360(DBG.tur))+'°'+'\ncolisão: '+(SHIP_MASK_BY_ID[player.shipFile]?'pixel (máscara pronta)':'círculo (máscara carregando)'); } }
 
   // ---------- Render (pixel art + zoom proporcional + VFX de imensidão) ----------
   function render(){
