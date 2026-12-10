@@ -35,6 +35,28 @@
   #hpBar i{ background:linear-gradient(90deg,#ff4d6d,#ff9f43) }
   #shBar i{ background:linear-gradient(90deg,#38e1ff,#7c5cff) }
   .bar-label{ font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted) }
+  /* Monitor de danos (pequeno, no HUD) */
+  .dmg-panel{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:6px 9px; display:flex; flex-direction:column; gap:3px }
+  .dmg-title{ font-size:9px; font-weight:900; letter-spacing:.12em; color:var(--muted) }
+  .dmg-row{ display:flex; align-items:center; gap:5px; font-size:10px; font-weight:800; color:var(--muted) }
+  .dmg-row span{ width:44px }
+  .dmg-row .bar{ width:56px; height:6px }
+  .dmg-row .bar i{ display:block; height:100%; border-radius:99px; transition:width .15s }
+  #dmgHullBar{ background:linear-gradient(90deg,#ff4d6d,#ff9f43) }
+  #dmgShieldBar{ background:linear-gradient(90deg,#38e1ff,#7c5cff) }
+  #dmgMotorBar{ background:linear-gradient(90deg,#ffd23f,#ff9f43) }
+  #dmgWeaponBar{ background:linear-gradient(90deg,#3dff9a,#38e1ff) }
+  .dmg-row b{ width:30px; text-align:right; color:#fff; font-variant-numeric:tabular-nums }
+  /* Indicador de recarga (sem contador) */
+  .reload-pill svg{ width:18px; height:18px; transform:rotate(-90deg); flex-shrink:0 }
+  .reload-pill .ring-bg{ stroke:#23365e; stroke-width:3; fill:none }
+  .reload-pill .ring-fg{ stroke:#38e1ff; stroke-width:3; fill:none; stroke-linecap:round }
+  .reload-pill.ready .ring-fg{ stroke:#3dff9a }
+  .reload-pill .side-wrap{ display:flex; align-items:center; gap:3px; font-size:10px; color:var(--muted); font-weight:800 }
+  #btnFire{ position:relative }
+  .fire-ring{ position:absolute; top:-9px; right:-9px; width:26px; height:26px; pointer-events:none; transform:rotate(-90deg) }
+  .fire-ring .ring-bg{ stroke:rgba(0,0,0,.55); stroke-width:3; fill:rgba(2,4,10,.7) }
+  .fire-ring .ring-fg{ stroke:#38e1ff; stroke-width:3; fill:none; stroke-linecap:round }
 
   .game-wrap{ position:relative; flex:1; min-height:0; background:#02040a; overflow:hidden }
   canvas#game{ position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated; touch-action:none }
@@ -161,6 +183,18 @@
       <div class="pill">⭐ Pontos <b id="scoreText">0</b></div>
       <div class="pill"><span class="dot"></span> Onda <b id="waveText">1</b></div>
       <div class="pill ship-pill">🛸 <b id="shipClassText">Vanguard - FG-110</b> <span id="shipScaleText" style="color:var(--yellow)">1.0×</span></div>
+      <div class="dmg-panel" id="dmgPanel" title="Monitor de danos">
+        <span class="dmg-title">🛡️ MONITOR DE DANOS</span>
+        <div class="dmg-row"><span>Casco</span><div class="bar"><i id="dmgHullBar" style="width:100%"></i></div><b id="dmgHullText">100%</b></div>
+        <div class="dmg-row"><span>Escudo</span><div class="bar"><i id="dmgShieldBar" style="width:100%"></i></div><b id="dmgShieldText">100%</b></div>
+        <div class="dmg-row"><span>Motor</span><div class="bar"><i id="dmgMotorBar" style="width:100%"></i></div><b id="dmgMotorText">100%</b></div>
+        <div class="dmg-row"><span>Arma</span><div class="bar"><i id="dmgWeaponBar" style="width:100%"></i></div><b id="dmgWeaponText">100%</b></div>
+      </div>
+      <div class="pill reload-pill" id="reloadPill" title="Recarga dos canhões">
+        <svg viewBox="0 0 18 18"><circle class="ring-bg" cx="9" cy="9" r="7"/><circle class="ring-fg" id="reloadRingMain" cx="9" cy="9" r="7" stroke-dasharray="44" stroke-dashoffset="0"/></svg>
+        <span id="reloadText">Pronta</span>
+        <span class="side-wrap" id="reloadSideWrap" style="display:none">lat. <svg viewBox="0 0 18 18"><circle class="ring-bg" cx="9" cy="9" r="7"/><circle class="ring-fg" id="reloadRingSide" cx="9" cy="9" r="7" stroke-dasharray="44" stroke-dashoffset="0"/></svg></span>
+      </div>
       <div class="pill">📍 Setor <b id="sectorText">0, 0</b></div>
     </div>
   </header>
@@ -267,7 +301,7 @@
       <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
       <div class="fire-group">
         <button class="round-btn" id="btnBoost">TURBO</button>
-        <button class="round-btn" id="btnFire">ATIRAR</button>
+        <button class="round-btn" id="btnFire">ATIRAR<svg class="fire-ring" viewBox="0 0 26 26"><circle class="ring-bg" cx="13" cy="13" r="10"/><circle class="ring-fg" id="fireRingFg" cx="13" cy="13" r="10" stroke-dasharray="63" stroke-dashoffset="0"/></svg></button>
       </div>
     </div>
   </main>
@@ -455,6 +489,7 @@
   let joy={active:false,dx:0,dy:0}; let firingMobile=false, boostingMobile=false;
   let nearBase=null;
   let time=0, fps=60, fpsAcc=0, fpsCount=0, fpsTimer=0;
+  let sysDmg=0, lastHitAt=-99, boostCur=1; // sysDmg: dano aos sistemas (motor/arma) — sobe ao levar dano, recupera com o tempo
 
   // Pools (object pooling = sem criar/destruir no loop)
   function makePool(n, factory){ const arr=[]; for(let i=0;i<n;i++){ const o=factory(); o.active=false; arr.push(o);} return arr; }
@@ -462,11 +497,50 @@
   const eBullets = makePool(160, ()=>({active:false,x:0,y:0,vx:0,vy:0,life:0,friendly:false,dmg:8}));
   const particles = makePool(320, ()=>({active:false,x:0,y:0,vx:0,vy:0,life:0,max:1,size:2,color:'#fff'}));
   const pickups = makePool(120, ()=>({active:false,x:0,y:0,vx:0,vy:0,life:0,val:1}));
+  const debris = makePool(60, ()=>({active:false,x:0,y:0,vx:0,vy:0,rot:0,vr:0,life:0,max:1,size:4,color:'#3a4256'}));
+  function spawnDebris(x,y,n){
+    for(let i=0;i<n;i++){ const d=getFrom(debris); if(!d) return; const a=Math.random()*Math.PI*2, s=20+Math.random()*50;
+      d.active=true; d.x=x; d.y=y; d.vx=Math.cos(a)*s; d.vy=Math.sin(a)*s; d.rot=Math.random()*Math.PI*2; d.vr=(Math.random()-0.5)*4;
+      d.max=d.life=3+Math.random()*1; d.size=3+Math.random()*5; d.color=Math.random()<0.5?'#3a4256':'#232a3a'; }
+  }
+  function spawnSmoke(x,y,n){
+    for(let i=0;i<n;i++){ const p=getFrom(particles); if(!p) return; const a=Math.random()*Math.PI*2, s=8+Math.random()*17;
+      p.active=true; p.x=x; p.y=y; p.vx=Math.cos(a)*s; p.vy=Math.sin(a)*s; p.max=p.life=1.2+Math.random()*0.8; p.size=3+Math.random()*2.5; p.color='#8a8f9a'; p.alpha=0.35; }
+  }
+  // Dano no casco: ferro derretendo — manchas laranja, queimadura e, com muito dano, estrutura interna exposta.
+  // Posições determinísticas (hash do seed) para não piscarem a cada frame.
+  function drawHullDamage(x,y,worldW,worldH,angle,hpFrac,seed,maxSpots){
+    if(hpFrac>=0.75) return;
+    const dmg=1-hpFrac;
+    const spots = Math.min(maxSpots||5, hpFrac<0.25?5 : hpFrac<0.5?4 : 3);
+    ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
+    for(let i=0;i<spots;i++){
+      const ox=(hash2(seed,i*7+1)-0.5)*worldW*0.55, oy=(hash2(seed,i*13+3)-0.5)*worldH*0.6;
+      const r=Math.max(3, worldH*0.06*(0.7+hash2(seed,i*5+2)*0.6));
+      const g=ctx.createRadialGradient(ox,oy,0,ox,oy,r);
+      g.addColorStop(0,'rgba(255,122,26,'+(0.55*dmg+0.25)+')'); g.addColorStop(0.5,'rgba(255,179,71,'+(0.35*dmg)+')'); g.addColorStop(1,'rgba(255,122,26,0)');
+      ctx.fillStyle=g; ctx.beginPath(); ctx.arc(ox,oy,r,0,Math.PI*2); ctx.fill();
+      if(hpFrac<0.5){
+        ctx.fillStyle='rgba(10,8,6,'+(0.55*dmg)+')'; ctx.beginPath(); ctx.arc(ox,oy,r*0.55,0,Math.PI*2); ctx.fill();
+        ctx.strokeStyle='rgba(255,179,71,'+(0.5*dmg)+')'; ctx.lineWidth=Math.max(1,worldH*0.012);
+        ctx.beginPath(); ctx.moveTo(ox-r,oy); ctx.lineTo(ox+r*0.8, oy+(hash2(seed,i*3)-0.5)*r); ctx.stroke();
+      }
+    }
+    if(hpFrac<0.25){
+      ctx.fillStyle='rgba(8,6,5,0.85)'; ctx.fillRect(-worldW*0.18,-worldH*0.28,worldW*0.36,worldH*0.56);
+      ctx.fillStyle='rgba(60,50,45,0.9)';
+      for(let s=-2;s<=2;s++){ ctx.fillRect(-worldW*0.18, s*worldH*0.1, worldW*0.36, Math.max(1,worldH*0.015)); }
+      const cg=ctx.createRadialGradient(0,0,0,0,0,worldH*0.14);
+      cg.addColorStop(0,'rgba(255,200,90,0.95)'); cg.addColorStop(0.5,'rgba(255,122,26,0.55)'); cg.addColorStop(1,'rgba(255,122,26,0)');
+      ctx.fillStyle=cg; ctx.beginPath(); ctx.arc(0,0,worldH*0.14,0,Math.PI*2); ctx.fill();
+    }
+    ctx.restore();
+  }
   const enemies = makePool(36, ()=>({active:false,x:0,y:0,vx:0,vy:0,hp:20,maxHp:20,type:'chaser',radius:14,speed:120,shootCd:0}));
   function getFrom(pool){ for(const o of pool) if(!o.active) return o; return null; }
   function spawnParticles(x,y,color,n,power){
     for(let i=0;i<n;i++){ const p=getFrom(particles); if(!p) return; const a=Math.random()*Math.PI*2, s=(0.3+Math.random()*0.7)*(power||90);
-      p.active=true; p.x=x;p.y=y;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s;p.max=p.life=0.35+Math.random()*0.45;p.size=1.5+Math.random()*2.5;p.color=color; }
+      p.active=true; p.x=x;p.y=y;p.vx=Math.cos(a)*s;p.vy=Math.sin(a)*s;p.max=p.life=0.35+Math.random()*0.45;p.size=1.5+Math.random()*2.5;p.color=color; p.alpha=1; }
   }
   function fireBullet(pool,x,y,angle,speed,dmg,friendly){
     const b=getFrom(pool); if(!b) return; b.active=true;b.x=x;b.y=y;b.vx=Math.cos(angle)*speed;b.vy=Math.sin(angle)*speed;b.life=1.15;b.dmg=dmg;b.friendly=friendly;
@@ -625,9 +699,28 @@
     $('evoSizeText').textContent='Tamanho '+_sc.toFixed(2)+'× • Câmera '+targetZoom().toFixed(2)+'× • Naves: '+player.owned.length+'/32';
     $('evoNextText').textContent= sh.tier>=10 ? '★ TIER MÁXIMO alcançado' : 'Para o Tier '+(sh.tier+1)+': pesquise uma nave do Tier '+sh.tier+' (você tem '+player.owned.filter(id=>SHIP_BY_ID[id].tier===sh.tier).length+' desse tier)';
     document.querySelectorAll('#evoClasses .evo-class').forEach(el=>{ const i=+el.dataset.evo; el.classList.toggle('on', i===sh.tier); el.classList.toggle('done', i<sh.tier); });
+    updateReloadUI(); updateDamageMonitor();
     $('baseMinerals').textContent=player.minerals;
     document.querySelectorAll('[data-buy]').forEach(btn=>{ btn.disabled = player.minerals < 10; });
     if(!$('baseOverlay').classList.contains('hidden')) renderResearchTree();
+  }
+  function updateReloadUI(){
+    const prog=clamp((time*1000 - player.lastShot)/Math.max(1,player.fireRate),0,1);
+    const ready=prog>=1;
+    const main=$('reloadRingMain'); if(main) main.style.strokeDashoffset=(44*(1-prog)).toFixed(1);
+    const side=$('reloadRingSide'); if(side) side.style.strokeDashoffset=(44*(1-prog)).toFixed(1);
+    const fire=$('fireRingFg'); if(fire) fire.style.strokeDashoffset=(63*(1-prog)).toFixed(1);
+    const pill=$('reloadPill'); if(pill) pill.classList.toggle('ready', ready);
+    const rt=$('reloadText'); if(rt) rt.textContent=ready?'Pronta':'Recarregando';
+    const sw=$('reloadSideWrap'); if(sw) sw.style.display=player.tier>=4?'flex':'none';
+  }
+  function updateDamageMonitor(){
+    const hullPct=clamp(player.hp/player.maxHp*100,0,100), shPct=clamp(player.shield/player.maxShield*100,0,100);
+    const motor=clamp(100 - sysDmg - (100-hullPct)*0.4, 0, 100);
+    const weapon=clamp(100 - sysDmg*0.8 - (100-hullPct)*0.5, 0, 100);
+    const set=(barId,txtId,v)=>{ const b=$(barId), x=$(txtId); if(b) b.style.width=v+'%'; if(x) x.textContent=Math.round(v)+'%'; };
+    set('dmgHullBar','dmgHullText',hullPct); set('dmgShieldBar','dmgShieldText',shPct);
+    set('dmgMotorBar','dmgMotorText',motor); set('dmgWeaponBar','dmgWeaponText',weapon);
   }
   function setObjective(html){ $('objectiveText').innerHTML=html; }
 
@@ -669,14 +762,14 @@
 
   // ---------- Fluxo ----------
   function resetGame(){
-    player.x=0;player.y=0;player.vx=0;player.vy=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.radius=15;camZoom=1.08; _treeSig='';
+    player.x=0;player.y=0;player.vx=0;player.vy=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.radius=15;camZoom=1.08; _treeSig=''; sysDmg=0; boostCur=1;
     destroyed.clear(); chunks.clear();
-    [...bullets,...eBullets,...particles,...pickups,...enemies].forEach(o=>o.active=false);
+    [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>o.active=false);
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
     setObjective('Explore, destrua asteroides para coletar <b>minério</b> e gaste numa <b>base verde</b>: pesquise novas naves na <b>árvore de pesquisa</b> e evolua do Tier 1 até o Tier 10.');
   }
   function startGame(){ resetGame(); running=true; document.querySelector('.app').classList.add('playing'); $('startOverlay').classList.add('hidden'); $('overOverlay').classList.add('hidden'); beep(392,0.1,'square',0.06); setTimeout(()=>beep(523,0.12,'square',0.06),100); }
-  function endGame(){ gameOver=true; running=false; document.querySelector('.app').classList.remove('playing'); $('finalStats').innerHTML='Você sobreviveu até a <b>onda '+wave+'</b>, fez <b>'+player.score+' pontos</b> e coletou <b>'+player.minerals+' minérios</b> nesta partida.'; $('overOverlay').classList.remove('hidden'); spawnParticles(player.x,player.y,'#ff4d6d',40,180); beep(140,0.4,'sawtooth',0.08); }
+  function endGame(){ gameOver=true; running=false; document.querySelector('.app').classList.remove('playing'); $('finalStats').innerHTML='Você sobreviveu até a <b>onda '+wave+'</b>, fez <b>'+player.score+' pontos</b> e coletou <b>'+player.minerals+' minérios</b> nesta partida.'; $('overOverlay').classList.remove('hidden'); spawnSmoke(player.x,player.y,10); spawnParticles(player.x,player.y,'#ff9f43',6,60); spawnDebris(player.x,player.y,8); beep(140,0.4,'sawtooth',0.08); }
   function togglePause(){ if(docked||gameOver) return; paused=!paused; $('pauseOverlay').classList.toggle('hidden', !paused); }
   $('startBtn').addEventListener('click', startGame);
   $('restartBtn').addEventListener('click', startGame);
@@ -688,6 +781,7 @@
 
   function damagePlayer(dmg){
     if(gameOver) return;
+    sysDmg=Math.min(70, sysDmg + Math.max(0,dmg)*1.2); lastHitAt=time; // motor/arma sofrem junto e se recuperam
     if(player.shield>0){ const absorbed=Math.min(player.shield,dmg); player.shield-=absorbed; dmg-=absorbed; }
     if(dmg>0) player.hp-=dmg;
     spawnParticles(player.x,player.y,'#38e1ff',6,80);
@@ -708,20 +802,27 @@
     if(keys['w']||keys['arrowup']) ay-=1; if(keys['s']||keys['arrowdown']) ay+=1;
     if(keys['a']||keys['arrowleft']) ax-=1; if(keys['d']||keys['arrowright']) ax+=1;
     if(joy.active){ ax+=joy.dx; ay+=joy.dy; }
-    const boost = (keys['shift']||boostingMobile) ? 1.55 : 1;
-    const mag=len(ax,ay); if(mag>0.01){ ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); player.vx+=ax*620*boost*dt; player.vy+=ay*620*boost*dt; }
-    player.vx*=Math.pow(0.12,dt); player.vy*=Math.pow(0.12,dt);
+    const boostTarget = (keys['shift']||boostingMobile) ? 1.55 : 1;
+    boostCur += (boostTarget-boostCur)*Math.min(1,dt*2.2); // turbo sobe devagar (pesado)
+    const boost=boostCur;
+    const tierFactor=Math.max(0.65, 1-(player.tier-1)*0.04); // tiers altos = nave maior e mais pesada
+    const mag=len(ax,ay); if(mag>0.01){ ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); player.vx+=ax*380*tierFactor*boost*dt; player.vy+=ay*380*tierFactor*boost*dt; }
+    player.vx*=Math.pow(0.35,dt); player.vy*=Math.pow(0.35,dt); // pouco atrito = deriva/inércia forte
     const spd=len(player.vx,player.vy); const maxSpd=player.speed*boost;
     if(spd>maxSpd){ player.vx=player.vx/spd*maxSpd; player.vy=player.vy/spd*maxSpd; }
     player.x+=player.vx*dt; player.y+=player.vy*dt;
+    sysDmg=Math.max(0, sysDmg - dt*7); // sistemas se recuperam devagar
     if(spd>20) spawnParticles(player.x-Math.cos(player.angle)*(player.radius+4), player.y-Math.sin(player.angle)*(player.radius+4), boost>1?'#ffd23f':'#38e1ff', Math.max(1,Math.round(shipScale())), 22+shipScale()*8);
+    if(player.hp/player.maxHp<0.25 && Math.random()<dt*8){ spawnSmoke(player.x,player.y,1); spawnParticles(player.x,player.y,'#ffb347',1,40); } // casco crítico: fumaça e faíscas contínuas
 
     // Mira: mouse (desktop) ou movimento / inimigo próximo (mobile)
     const isCoarse = window.matchMedia('(pointer:coarse)').matches;
     if(isCoarse){
       let best=null,bd=1e12; enemies.forEach(e=>{ if(!e.active) return; const d=dist2(e.x,e.y,player.x,player.y); if(d<bd){bd=d;best=e;} });
-      if(best && bd<520*520) player.angle=Math.atan2(best.y-player.y,best.x-player.x);
-      else if(spd>30) player.angle=Math.atan2(player.vy,player.vx);
+      const _tf=Math.max(0.65, 1-(player.tier-1)*0.04), _maxTurn=2.2*_tf;
+      const _turnTo=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.angle), Math.cos(ta-player.angle)); player.angle+=clamp(diff,-_maxTurn*dt,_maxTurn*dt); };
+      if(best && bd<520*520) _turnTo(Math.atan2(best.y-player.y,best.x-player.x));
+      else if(spd>30) _turnTo(Math.atan2(player.vy,player.vx));
     } else {
       player.angle=Math.atan2((cam.y+mouse.y/camZoom)-player.y,(cam.x+mouse.x/camZoom)-player.x);
     }
@@ -770,7 +871,7 @@
       e.shootCd-=dt;
       if(e.type!=='kamikaze' && e.shootCd<=0 && d<560){ e.shootCd= e.type==='tank'?1.5:2.1; fireBullet(eBullets, e.x,e.y, Math.atan2(dy,dx), 330, e.type==='tank'?13:8, false); }
       if(d < e.radius+player.radius+2){
-        if(e.type==='kamikaze'){ damagePlayer(26); spawnParticles(e.x,e.y,'#ff9f43',22,150); e.active=false; beep(160,0.25,'sawtooth',0.07); }
+        if(e.type==='kamikaze'){ damagePlayer(26); spawnSmoke(e.x,e.y,8); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y,6); e.active=false; beep(160,0.25,'sawtooth',0.07); }
         else { damagePlayer(10*dt*8); }
       }
     });
@@ -780,7 +881,7 @@
       if(!b.active) return; b.x+=b.vx*dt; b.y+=b.vy*dt; b.life-=dt; if(b.life<=0){ b.active=false; return; }
       // vs inimigos
       for(const e of enemies){ if(!e.active) continue; if(dist2(b.x,b.y,e.x,e.y) < e.radius*e.radius){ e.hp-=b.dmg; b.active=false; spawnParticles(b.x,b.y,'#ffd23f',4,70);
-        if(e.hp<=0){ e.active=false; player.score+= e.type==='tank'?120: e.type==='kamikaze'?60:80; spawnParticles(e.x,e.y, e.type==='tank'?'#a78bfa':'#ff4d6d', 18, 140); beep(240,0.12,'square',0.05);
+        if(e.hp<=0){ e.active=false; player.score+= e.type==='tank'?120: e.type==='kamikaze'?60:80; spawnSmoke(e.x,e.y,7); spawnParticles(e.x,e.y,'#ff9f43',5,60); spawnDebris(e.x,e.y,6); beep(240,0.12,'square',0.05);
           if(Math.random()<0.35){ const p=getFrom(pickups); if(p){ p.active=true;p.x=e.x;p.y=e.y;p.vx=(Math.random()-0.5)*40;p.vy=(Math.random()-0.5)*40;p.life=14;p.val=1; } }
           updateHUD(); } break; } }
       if(!b.active) return;
@@ -789,7 +890,7 @@
         if(a.hp<=0){ destroyed.add(a.id); const ch=chunks.get(Math.floor(a.x/CHUNK)+','+Math.floor(a.y/CHUNK)); /* remove do chunk */ 
           // marca para remoção no render/update varrendo chunks próximos
           for(const [,c] of chunks){ const idx=c.asteroids.indexOf(a); if(idx>=0){ c.asteroids.splice(idx,1); break; } }
-          player.score+=25; spawnParticles(a.x,a.y,'#b08968',20,120);
+          player.score+=25; spawnSmoke(a.x,a.y,8); spawnParticles(a.x,a.y,'#ff9f43',5,60); spawnDebris(a.x,a.y,5);
           const drops=2+Math.floor(Math.random()*3); for(let i=0;i<drops;i++){ const p=getFrom(pickups); if(p){ p.active=true;p.x=a.x;p.y=a.y;p.vx=(Math.random()-0.5)*90;p.vy=(Math.random()-0.5)*90;p.life=16;p.val=1; } }
           beep(180,0.14,'triangle',0.06); updateHUD(); } break; } }
     });
@@ -809,6 +910,8 @@
 
     // Partículas
     particles.forEach(p=>{ if(!p.active) return; p.life-=dt; if(p.life<=0){ p.active=false; return; } p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=Math.pow(0.05,dt); p.vy*=Math.pow(0.05,dt); });
+    // Destroços: derivam, giram e somem em 3-4s
+    debris.forEach(d=>{ if(!d.active) return; d.life-=dt; if(d.life<=0){ d.active=false; return; } d.x+=d.vx*dt; d.y+=d.vy*dt; d.rot+=d.vr*dt; d.vx*=Math.pow(0.5,dt); d.vy*=Math.pow(0.5,dt); });
 
     const viewW=W/camZoom, viewH=H/camZoom;
     cam.x = player.x - viewW/2; cam.y = player.y - viewH/2;
@@ -818,7 +921,7 @@
   function updateHUDLight(){ hudTick++; if(hudTick%12===0){ $('sectorText').textContent=Math.floor(player.x/CHUNK)+', '+Math.floor(player.y/CHUNK);
     document.querySelector('#hpBar i').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
     document.querySelector('#shBar i').style.width=clamp(player.shield/player.maxShield*100,0,100)+'%';
-    $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield)); } }
+    $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield)); updateReloadUI(); updateDamageMonitor(); } }
 
   // ---------- Render (pixel art + zoom proporcional + VFX de imensidão) ----------
   function render(){
@@ -914,7 +1017,13 @@
     pickups.forEach(p=>{ if(!p.active) return; const x=p.x-cam.x,y=p.y-cam.y; const bob=Math.sin(time*6+p.x)*3;
       ctx.save(); ctx.translate(x,y+bob); ctx.rotate(Math.PI/4); ctx.fillStyle='#ffd23f'; ctx.shadowColor='#ffd23f'; ctx.shadowBlur=12; ctx.fillRect(-6,-6,12,12); ctx.restore(); });
     // Partículas
-    particles.forEach(p=>{ if(!p.active) return; ctx.globalAlpha=clamp(p.life/p.max,0,1); ctx.fillStyle=p.color; ctx.fillRect(p.x-cam.x,p.y-cam.y,p.size,p.size); }); ctx.globalAlpha=1;
+    particles.forEach(p=>{ if(!p.active) return; ctx.globalAlpha=clamp(p.life/p.max,0,1)*(p.alpha||1); ctx.fillStyle=p.color; ctx.fillRect(p.x-cam.x,p.y-cam.y,p.size,p.size); }); ctx.globalAlpha=1;
+    // Destroços: fragmentos de metal que giram, derivam e somem (3-4s)
+    debris.forEach(d=>{ if(!d.active) return; const dx=d.x-cam.x, dy=d.y-cam.y; if(dx<-40||dx>viewW+40||dy<-40||dy>viewH+40) return;
+      ctx.save(); ctx.translate(dx,dy); ctx.rotate(d.rot); ctx.globalAlpha=clamp(d.life/d.max,0,1);
+      ctx.fillStyle=d.color; ctx.fillRect(-d.size/2,-d.size/4,d.size,d.size/2);
+      if(d.life/d.max>0.5){ ctx.strokeStyle='rgba(255,159,67,.8)'; ctx.lineWidth=1; ctx.strokeRect(-d.size/2,-d.size/4,d.size,d.size/2); }
+      ctx.restore(); }); ctx.globalAlpha=1;
     // Balas
     bullets.forEach(b=>{ if(!b.active) return; ctx.fillStyle='#aef7ff'; ctx.shadowColor='#38e1ff'; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(b.x-cam.x,b.y-cam.y,3.2,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; });
     eBullets.forEach(b=>{ if(!b.active) return; ctx.fillStyle='#ff8fab'; ctx.shadowColor='#ff4d6d'; ctx.shadowBlur=8; ctx.beginPath(); ctx.arc(b.x-cam.x,b.y-cam.y,3.4,0,Math.PI*2); ctx.fill(); ctx.shadowBlur=0; });
@@ -923,6 +1032,7 @@
       if(e.type==='kamikaze'){ drawSprite(ENEMY_SPRITES.kamikaze, x, y, time*3.2, 30); if(Math.floor(time*6)%2===0){ ctx.strokeStyle='rgba(255,77,109,.75)'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(x,y,e.radius+8,0,Math.PI*2); ctx.stroke(); } }
       else if(e.type==='tank') drawSprite(ENEMY_SPRITES.tank, x, y, ang, 62);
       else drawSprite(ENEMY_SPRITES.chaser, x, y, ang, 34);
+      if(e.hp/e.maxHp<0.5) drawHullDamage(x, y, e.radius*2, e.radius*2.4, ang, e.hp/e.maxHp, Math.floor(e.x)+Math.floor(e.y)*3, 2);
       ctx.fillStyle='rgba(0,0,0,.55)'; ctx.fillRect(x-20,y-e.radius-13,40,4); ctx.fillStyle='#ff4d6d'; ctx.fillRect(x-20,y-e.radius-13,40*clamp(e.hp/e.maxHp,0,1),4);
     });
     // Jogador: nave da árvore de pesquisa (PNG transparente) + chamas proporcionais ao tamanho
@@ -945,6 +1055,7 @@
       ctx.restore();
       // Arte oficial transparente tem prioridade; o sprite procedural é só reserva enquanto o PNG carrega
       if(!drawShipArt(artImg, px2, py2, player.angle, worldH)) drawSprite(spr, px2, py2, player.angle, worldW);
+      drawHullDamage(px2, py2, worldW, worldH, player.angle, clamp(player.hp/player.maxHp,0,1), 7);
       // luzes piscantes de navegação (escala: no nível máximo parecem janelas de uma cidade)
       if(Math.floor(time*2.4)%2===0){ ctx.fillStyle='#ff4d6d'; ctx.fillRect(px2-Math.sin(player.angle)*worldW*0.34-2, py2+Math.cos(player.angle)*worldW*0.34-2, 4,4); }
       ctx.fillStyle='#3dff9a'; ctx.fillRect(px2+Math.sin(player.angle)*worldW*0.34-2, py2-Math.cos(player.angle)*worldW*0.34-2, 4,4);
