@@ -1056,8 +1056,8 @@
     boostCur += (boostTarget-boostCur)*Math.min(1,dt*2.2); // turbo sobe devagar (pesado)
     const boost=boostCur;
     const tierFactor=Math.max(0.65, 1-(player.tier-1)*0.04); // tiers altos = nave maior e mais pesada
-    const mag=len(ax,ay); let _inputMag=0;
-    if(mag>0.15){ _inputMag=Math.min(mag,1); ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); // zona morta 0.15: resíduo do joystick (ex. dx 0.02) não conta como input
+    const mag=len(ax,ay); let _inputMag=0; let _desiredHeading=null;
+    if(mag>0.15){ _desiredHeading=Math.atan2(ay,ax); _inputMag=Math.min(mag,1); ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); // zona morta 0.15: resíduo do joystick (ex. dx 0.02) não conta como input
       // Empuxo pesado e omnidirecional (como no início): acelera direto na direção pedida; o bico segue a velocidade, e o pouco atrito mantém a deriva/inércia
       const _th=380*tierFactor*boost*dt;
       player.vx+=ax*_th; player.vy+=ay*_th; }
@@ -1074,14 +1074,15 @@
     // Mira automática: o canhão mira sozinho no inimigo mais próximo (até 800px) em todas as plataformas
     const isCoarse = window.matchMedia('(pointer:coarse)').matches;
     const _hullTf=Math.max(0.65, 1-(player.tier-1)*0.04), _hullTurn=1.0*_hullTf; // casco pesado: vira devagar (1.0 rad/s), mais devagar nos tiers altos
-    const _turnHull=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.angle), Math.cos(ta-player.angle)); player.angle+=clamp(diff,-_hullTurn*dt,_hullTurn*dt); };
+    const _turnHull=(ta,rate)=>{ const _r=rate||_hullTurn; const diff=Math.atan2(Math.sin(ta-player.angle), Math.cos(ta-player.angle)); player.angle+=clamp(diff,-_r*dt,_r*dt); };
     const _turnTurret=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.turretAngle), Math.cos(ta-player.turretAngle)); player.turretAngle+=clamp(diff,-6*dt,6*dt); };
     let _aimAngle=player.angle, _autoTarget=null, _bd=1e12;
     enemies.forEach(e=>{ if(!e.active) return; const d=dist2(e.x,e.y,player.x,player.y); if(d<_bd){_bd=d;_autoTarget=e;} });
     if(_autoTarget && _bd<800*800) _aimAngle=Math.atan2(_autoTarget.y-player.y,_autoTarget.x-player.x); // inimigo perto: prioridade sobre o mouse
     else if(isCoarse){ if(spd>30) _aimAngle=Math.atan2(player.vy,player.vx); }
     else _aimAngle=Math.atan2((cam.y+mouse.y/camZoom)-player.y,(cam.x+mouse.x/camZoom)-player.x); // sem inimigo: mouse (desktop)
-    if(spd>30) _turnHull(Math.atan2(player.vy,player.vx)); // bico segue a direção da velocidade; parado (spd<=30) o casco fica congelado — nunca vira para mirar/atirar
+    if(_desiredHeading!==null) _turnHull(_desiredHeading, 2.0*_hullTf); // com input: bico acompanha o joystick de perto (2.0 rad/s), sem ficar lateralizado
+    else if(spd>30) _turnHull(Math.atan2(player.vy,player.vx)); // sem input: bico segue a direção da deriva; parado (spd<=30) o casco fica congelado — nunca vira para mirar/atirar
     _turnTurret(_aimAngle); // canhão mira automático no inimigo mesmo com o casco parado
 
     // Tiro
