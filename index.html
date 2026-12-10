@@ -17,10 +17,11 @@
   html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family: ui-rounded, system-ui, -apple-system, Segoe UI, Roboto, sans-serif; overflow:hidden}
   button{ min-height:44px; min-width:44px; cursor:pointer; font-family:inherit }
   /* Layout */
-  .app{ display:flex; flex-direction:column; height:100dvh; }
+  .app{ position:relative; height:100dvh; height:100svh; } /* tela cheia: o jogo ocupa toda a viewport, HUD flutua por cima */
   .topbar{
-    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
-    padding:10px 12px; background:linear-gradient(180deg,#0d1730,#080e1f); border-bottom:1px solid var(--line); z-index:5;
+    position:absolute; top:0; left:0; right:0;
+    display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+    padding:8px 10px; background:linear-gradient(180deg, rgba(13,23,48,.88), rgba(8,14,31,.55)); border-bottom:1px solid var(--line); z-index:5; backdrop-filter:blur(6px);
   }
   .brand{ font-weight:900; letter-spacing:.04em; font-size:15px; line-height:1 }
   .brand span{ color:var(--accent) }
@@ -37,6 +38,9 @@
   .bar-label{ font-size:11px; font-weight:800; letter-spacing:.06em; color:var(--muted) }
   /* Monitor de danos (pequeno, no HUD) */
   .dmg-panel{ background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:6px 9px; display:flex; flex-direction:column; gap:3px }
+  .dmg-toggle{ background:none; border:0; color:var(--text); font-size:11px; font-weight:900; padding:2px 4px; min-height:24px; text-align:left }
+  .dmg-panel.collapsed{ padding:2px 6px }
+  .dmg-panel.collapsed .dmg-body{ display:none }
   .dmg-title{ font-size:9px; font-weight:900; letter-spacing:.12em; color:var(--muted) }
   .dmg-row{ display:flex; align-items:center; gap:5px; font-size:10px; font-weight:800; color:var(--muted) }
   .dmg-row span{ width:44px }
@@ -58,20 +62,22 @@
   .fire-ring .ring-bg{ stroke:rgba(0,0,0,.55); stroke-width:3; fill:rgba(2,4,10,.7) }
   .fire-ring .ring-fg{ stroke:#38e1ff; stroke-width:3; fill:none; stroke-linecap:round }
 
-  .game-wrap{ position:relative; flex:1; min-height:0; background:#02040a; overflow:hidden }
+  .game-wrap{ position:absolute; inset:0; height:100dvh; height:100svh; width:100%; background:#02040a; overflow:hidden }
   canvas#game{ position:absolute; inset:0; width:100%; height:100%; display:block; image-rendering:pixelated; touch-action:none }
 
   /* Overlays on canvas */
   .radar{
-    position:absolute; right:12px; top:12px; width:132px; height:132px; border-radius:50%;
-    border:2px solid rgba(56,225,255,.45); background:rgba(3,10,24,.72); backdrop-filter: blur(4px); overflow:hidden; z-index:3;
+    position:absolute; right:12px; bottom:64px; top:auto; width:90px; height:90px; border-radius:50%;
+    border:2px solid rgba(56,225,255,.45); background:rgba(3,10,24,.72); backdrop-filter: blur(4px); overflow:hidden; z-index:3; opacity:.85;
     box-shadow:0 0 0 6px rgba(0,0,0,.25), 0 10px 30px rgba(0,0,0,.4);
   }
   .radar canvas{ width:100%; height:100%; display:block }
   .radar-label{ position:absolute; left:50%; transform:translateX(-50%); bottom:6px; font-size:9px; letter-spacing:.14em; font-weight:900; color:var(--accent) }
   .objective{
-    position:absolute; left:12px; top:12px; max-width:340px; background:rgba(5,12,28,.82); border:1px solid var(--line); border-radius:14px; padding:10px 12px; z-index:3; backdrop-filter:blur(6px);
+    position:absolute; left:12px; top:56px; max-width:280px; background:rgba(5,12,28,.82); border:1px solid var(--line); border-radius:14px; padding:8px 10px; z-index:3; backdrop-filter:blur(6px);
   }
+  .objective.hidden-obj{ display:none }
+  .obj-close{ position:absolute; top:4px; right:4px; background:none; border:0; color:var(--muted); font-size:12px; min-width:24px; min-height:24px; padding:0 }
   .objective h3{ margin:0 0 4px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--accent) }
   .objective p{ margin:0; font-size:13px; line-height:1.45; color:#dbe6ff }
   .objective p b{ color:var(--yellow) }
@@ -99,7 +105,7 @@
   .card h2{ margin:0 0 6px; font-size:22px }
   .card p.lead{ color:var(--muted); line-height:1.6; margin:10px 0 0; font-size:15px }
   .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px }
-  @media(max-width:560px){ .grid2{grid-template-columns:1fr} .radar{width:104px;height:104px} .objective{max-width:240px} .bar{width:74px} }
+  @media(max-width:560px){ .grid2{grid-template-columns:1fr} .radar{width:76px;height:76px} .objective{max-width:220px} .bar{width:74px} }
   .feat{ background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.08); border-radius:14px; padding:12px }
   .feat strong{ display:block; font-size:13px; margin-bottom:4px }
   .feat span{ font-size:13px; color:var(--muted); line-height:1.5; display:block }
@@ -163,9 +169,10 @@
   #btnBoost{ background:rgba(255,210,63,.9); color:#221a00 }
 
   .bottombar{
+    position:absolute; bottom:0; left:0; right:0;
     display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between;
-    padding:9px 12px calc(9px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
-    background:#080e1f; border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); z-index:5;
+    padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));
+    background:rgba(8,14,31,.72); border-top:1px solid var(--line); font-size:12.5px; color:var(--muted); z-index:5; backdrop-filter:blur(6px);
   }
   .bottombar .actions{ display:flex; gap:8px; flex-wrap:wrap }
   .small-btn{ background:var(--panel2); color:var(--text); border:1px solid var(--line); border-radius:999px; padding:8px 12px; font-weight:800; font-size:12.5px; min-height:36px }
@@ -175,27 +182,27 @@
 <body>
 <div class="app">
   <header class="topbar">
-    <div class="brand">🚀 NAVE <span>PROCEDURAL</span><small>Protótipo jogável • vista de cima • mundo infinito por seed</small></div>
     <div class="hud-stats">
       <div class="bar-wrap"><span class="bar-label">CASCO</span><div class="bar" id="hpBar"><i style="width:100%"></i></div><b id="hpText">100</b></div>
       <div class="bar-wrap"><span class="bar-label">ESCUDO</span><div class="bar" id="shBar"><i style="width:100%"></i></div><b id="shText">50</b></div>
       <div class="pill">⛏️ Minério <b id="mineralText">0</b></div>
-      <div class="pill">⭐ Pontos <b id="scoreText">0</b></div>
       <div class="pill"><span class="dot"></span> Onda <b id="waveText">1</b></div>
-      <div class="pill ship-pill">🛸 <b id="shipClassText">Vanguard - FG-110</b> <span id="shipScaleText" style="color:var(--yellow)">1.0×</span></div>
-      <div class="dmg-panel" id="dmgPanel" title="Monitor de danos">
-        <span class="dmg-title">🛡️ MONITOR DE DANOS</span>
-        <div class="dmg-row"><span>Casco</span><div class="bar"><i id="dmgHullBar" style="width:100%"></i></div><b id="dmgHullText">100%</b></div>
-        <div class="dmg-row"><span>Escudo</span><div class="bar"><i id="dmgShieldBar" style="width:100%"></i></div><b id="dmgShieldText">100%</b></div>
-        <div class="dmg-row"><span>Motor</span><div class="bar"><i id="dmgMotorBar" style="width:100%"></i></div><b id="dmgMotorText">100%</b></div>
-        <div class="dmg-row"><span>Arma</span><div class="bar"><i id="dmgWeaponBar" style="width:100%"></i></div><b id="dmgWeaponText">100%</b></div>
+      <div class="pill ship-pill">🛸 <b id="shipClassText">Vanguard - FG-110 • 1.0×</b></div>
+      <div class="dmg-panel collapsed" id="dmgPanel" title="Monitor de danos — toque para abrir">
+        <button class="dmg-toggle" id="dmgToggle" type="button">🛡️ Danos ▸</button>
+        <div class="dmg-body">
+          <span class="dmg-title">🛡️ MONITOR DE DANOS</span>
+          <div class="dmg-row"><span>Casco</span><div class="bar"><i id="dmgHullBar" style="width:100%"></i></div><b id="dmgHullText">100%</b></div>
+          <div class="dmg-row"><span>Escudo</span><div class="bar"><i id="dmgShieldBar" style="width:100%"></i></div><b id="dmgShieldText">100%</b></div>
+          <div class="dmg-row"><span>Motor</span><div class="bar"><i id="dmgMotorBar" style="width:100%"></i></div><b id="dmgMotorText">100%</b></div>
+          <div class="dmg-row"><span>Arma</span><div class="bar"><i id="dmgWeaponBar" style="width:100%"></i></div><b id="dmgWeaponText">100%</b></div>
+        </div>
       </div>
       <div class="pill reload-pill" id="reloadPill" title="Recarga dos canhões">
         <svg viewBox="0 0 18 18"><circle class="ring-bg" cx="9" cy="9" r="7"/><circle class="ring-fg" id="reloadRingMain" cx="9" cy="9" r="7" stroke-dasharray="44" stroke-dashoffset="0"/></svg>
         <span id="reloadText">Pronta</span>
         <span class="side-wrap" id="reloadSideWrap" style="display:none">lat. <svg viewBox="0 0 18 18"><circle class="ring-bg" cx="9" cy="9" r="7"/><circle class="ring-fg" id="reloadRingSide" cx="9" cy="9" r="7" stroke-dasharray="44" stroke-dashoffset="0"/></svg></span>
       </div>
-      <div class="pill">📍 Setor <b id="sectorText">0, 0</b></div>
     </div>
   </header>
 
@@ -203,12 +210,13 @@
     <canvas id="game" width="960" height="600" aria-label="Jogo de nave espacial vista de cima"></canvas>
 
     <div class="objective" id="objectiveBox">
+      <button class="obj-close" id="objClose" type="button" aria-label="Fechar missão">✕</button>
       <h3>🎯 Missão atual</h3>
       <p id="objectiveText">Explore o setor, destrua asteroides para coletar <b>minério</b> e leve até uma <b>base verde</b> no radar para reparar e <b>pesquisar novas naves</b> na árvore de pesquisa.</p>
     </div>
 
     <div class="evolve-flash" id="evolveFlash"></div>
-    <div class="radar" aria-hidden="true"><canvas id="radar" width="264" height="264"></canvas><div class="radar-label">RADAR</div></div>
+    <div class="radar" aria-hidden="true"><canvas id="radar" width="180" height="180"></canvas><div class="radar-label">RADAR</div></div>
     <div class="toast" id="toast">Nova onda se aproximando!</div>
     <div class="dock-hint" id="dockHint">🛰️ Base próxima — você pode atracar para reparar e fazer upgrades <button id="dockBtn">Atracar [E]</button></div>
 
@@ -312,13 +320,12 @@
   </main>
 
   <footer class="bottombar">
-    <span class="perf" id="perfText">FPS 60 • Setores ativos: 9 • Objetos em pool prontos</span>
-    <span>Como ele fica leve: só desenha o que está na tela, reutiliza tiros/partículas e limita inimigos por onda.</span>
+    <span class="perf" id="perfText">FPS 60</span>
     <div class="actions">
       <button class="small-btn" id="zoomBtn">🔍 Zoom: Normal</button>
       <button class="small-btn" id="pauseBtn">⏸️ Pausar (P)</button>
       <button class="small-btn" id="soundBtn">🔊 Som: ligado</button>
-      <button class="small-btn" id="resetBtn">↻ Reiniciar</button>
+      <button class="small-btn" id="fsBtn">⛶ Tela cheia</button>
     </div>
   </footer>
 </div>
@@ -412,9 +419,9 @@
   // ---------- Estado do jogo ----------
   let running=false, paused=false, docked=false, gameOver=false;
   let W=960,H=600, DPR=1;
-  function resize(){
-    const r=wrap.getBoundingClientRect(); DPR=Math.min(window.devicePixelRatio||1,1.5);
-    W=Math.max(320,r.width); H=Math.max(320,r.height);
+  function resize(){ // tela cheia: o canvas usa a viewport inteira (o jogo ocupa a tela toda)
+    DPR=Math.min(window.devicePixelRatio||1,1.5);
+    W=Math.max(320,window.innerWidth); H=Math.max(320,window.innerHeight);
     canvas.width=W*DPR; canvas.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0);
   }
   window.addEventListener('resize', resize); resize();
@@ -459,13 +466,77 @@
   function currentShip(){ return SHIP_BY_ID[player.shipFile]||SHIPS[0]; }
   function shipScale(){ return currentShip().scale; } // 1.0 + (tier-1)*0.25
   function shipNose(){ return 75*Math.pow(shipScale(),0.8)*(1+player.evo*0.07); } // metade do worldH (150*...) = distância do centro à proa
-  // ---------- Canhões: 5 tipos para equipar no slot de canhão da nave (na base) ----------
+  // ---------- Canhões: 6 tipos x 10 tiers = 67 armas (com variantes V1/V2 do Type05) ----------
+  // Stats por tipo e tier: dano cresce +18% por tier, cadência melhora -3% por tier, custo = base + (tier-1)*25 ore.
+  // Tier do canhão só desbloqueia quando a nave do player chega naquele tier (estilo War Thunder).
   const CANNONS=[
-    {id:'standard', name:'Canhão Padrão - CP-01', desc:'Equilibrado, sem custo', dmgMul:1.0, rateMul:1.0, bulletSpeed:820, color:'#aef7ff', cost:0},
-    {id:'heavy', name:'Martelo Pesado - HV-90', desc:'Dano alto, tiro lento', dmgMul:1.6, rateMul:1.5, bulletSpeed:700, color:'#ffb347', cost:30},
-    {id:'rapid', name:'Metralhadora - RP-12', desc:'Tiro rápido, dano menor', dmgMul:0.6, rateMul:0.55, bulletSpeed:950, color:'#38e1ff', cost:25},
-    {id:'plasma', name:'Plasma - PL-77', desc:'Dano alto, projétil de plasma', dmgMul:1.25, rateMul:1.0, bulletSpeed:820, color:'#c084fc', cost:45},
-    {id:'sniper', name:'Longo Alcance - LG-300', desc:'Dano enorme, recarga longa', dmgMul:2.0, rateMul:2.2, bulletSpeed:1150, color:'#ffd23f', cost:60}
+    {id:'type01-ciws-tier01', name:"CIWS & Rapid-Fire MG - Tier 1", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:0.55, rateMul:0.45, bulletSpeed:950, color:'#38e1ff', cost:15, tier:1, type:'type01-ciws', file:'type01-ciws-tier01.png'},
+    {id:'type01-ciws-tier02', name:"CIWS & Rapid-Fire MG - Tier 2", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:0.65, rateMul:0.44, bulletSpeed:950, color:'#38e1ff', cost:40, tier:2, type:'type01-ciws', file:'type01-ciws-tier02.png'},
+    {id:'type01-ciws-tier03', name:"CIWS & Rapid-Fire MG - Tier 3", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:0.75, rateMul:0.42, bulletSpeed:950, color:'#38e1ff', cost:65, tier:3, type:'type01-ciws', file:'type01-ciws-tier03.png'},
+    {id:'type01-ciws-tier04', name:"CIWS & Rapid-Fire MG - Tier 4", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:0.85, rateMul:0.41, bulletSpeed:950, color:'#38e1ff', cost:90, tier:4, type:'type01-ciws', file:'type01-ciws-tier04.png'},
+    {id:'type01-ciws-tier05', name:"CIWS & Rapid-Fire MG - Tier 5", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:0.95, rateMul:0.4, bulletSpeed:950, color:'#38e1ff', cost:115, tier:5, type:'type01-ciws', file:'type01-ciws-tier05.png'},
+    {id:'type01-ciws-tier06', name:"CIWS & Rapid-Fire MG - Tier 6", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:1.04, rateMul:0.38, bulletSpeed:950, color:'#38e1ff', cost:140, tier:6, type:'type01-ciws', file:'type01-ciws-tier06.png'},
+    {id:'type01-ciws-tier07', name:"CIWS & Rapid-Fire MG - Tier 7", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:1.14, rateMul:0.37, bulletSpeed:950, color:'#38e1ff', cost:165, tier:7, type:'type01-ciws', file:'type01-ciws-tier07.png'},
+    {id:'type01-ciws-tier08', name:"CIWS & Rapid-Fire MG - Tier 8", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:1.24, rateMul:0.36, bulletSpeed:950, color:'#38e1ff', cost:190, tier:8, type:'type01-ciws', file:'type01-ciws-tier08.png'},
+    {id:'type01-ciws-tier09', name:"CIWS & Rapid-Fire MG - Tier 9", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:1.34, rateMul:0.34, bulletSpeed:950, color:'#38e1ff', cost:215, tier:9, type:'type01-ciws', file:'type01-ciws-tier09.png'},
+    {id:'type01-ciws-tier10', name:"CIWS & Rapid-Fire MG - Tier 10", desc:"Defesa de ponto, tiro rapidíssimo, dano baixo, ideal contra enxames", dmgMul:1.44, rateMul:0.33, bulletSpeed:950, color:'#38e1ff', cost:240, tier:10, type:'type01-ciws', file:'type01-ciws-tier10.png'},
+    {id:'type02-autocannon-tier01', name:"Autocannon - Tier 1", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:0.85, rateMul:0.7, bulletSpeed:900, color:'#aef7ff', cost:20, tier:1, type:'type02-autocannon', file:'type02-autocannon-tier01.png'},
+    {id:'type02-autocannon-tier02', name:"Autocannon - Tier 2", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.0, rateMul:0.68, bulletSpeed:900, color:'#aef7ff', cost:45, tier:2, type:'type02-autocannon', file:'type02-autocannon-tier02.png'},
+    {id:'type02-autocannon-tier03', name:"Autocannon - Tier 3", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.16, rateMul:0.66, bulletSpeed:900, color:'#aef7ff', cost:70, tier:3, type:'type02-autocannon', file:'type02-autocannon-tier03.png'},
+    {id:'type02-autocannon-tier04', name:"Autocannon - Tier 4", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.31, rateMul:0.64, bulletSpeed:900, color:'#aef7ff', cost:95, tier:4, type:'type02-autocannon', file:'type02-autocannon-tier04.png'},
+    {id:'type02-autocannon-tier05', name:"Autocannon - Tier 5", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.46, rateMul:0.62, bulletSpeed:900, color:'#aef7ff', cost:120, tier:5, type:'type02-autocannon', file:'type02-autocannon-tier05.png'},
+    {id:'type02-autocannon-tier06', name:"Autocannon - Tier 6", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.61, rateMul:0.59, bulletSpeed:900, color:'#aef7ff', cost:145, tier:6, type:'type02-autocannon', file:'type02-autocannon-tier06.png'},
+    {id:'type02-autocannon-tier07', name:"Autocannon - Tier 7", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.77, rateMul:0.57, bulletSpeed:900, color:'#aef7ff', cost:170, tier:7, type:'type02-autocannon', file:'type02-autocannon-tier07.png'},
+    {id:'type02-autocannon-tier08', name:"Autocannon - Tier 8", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:1.92, rateMul:0.55, bulletSpeed:900, color:'#aef7ff', cost:195, tier:8, type:'type02-autocannon', file:'type02-autocannon-tier08.png'},
+    {id:'type02-autocannon-tier09', name:"Autocannon - Tier 9", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:2.07, rateMul:0.53, bulletSpeed:900, color:'#aef7ff', cost:220, tier:9, type:'type02-autocannon', file:'type02-autocannon-tier09.png'},
+    {id:'type02-autocannon-tier10', name:"Autocannon - Tier 10", desc:"Tiro rápido tático, dois canos, dano médio", dmgMul:2.23, rateMul:0.51, bulletSpeed:900, color:'#aef7ff', cost:245, tier:10, type:'type02-autocannon', file:'type02-autocannon-tier10.png'},
+    {id:'type03-main-cannon-tier01', name:"Main Direct-Fire Cannon - Tier 1", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:1.0, rateMul:1.0, bulletSpeed:820, color:'#ffd23f', cost:0, tier:1, type:'type03-main-cannon', file:'type03-main-cannon-tier01.png'},
+    {id:'type03-main-cannon-tier02', name:"Main Direct-Fire Cannon - Tier 2", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:1.18, rateMul:0.97, bulletSpeed:820, color:'#ffd23f', cost:25, tier:2, type:'type03-main-cannon', file:'type03-main-cannon-tier02.png'},
+    {id:'type03-main-cannon-tier03', name:"Main Direct-Fire Cannon - Tier 3", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:1.36, rateMul:0.94, bulletSpeed:820, color:'#ffd23f', cost:50, tier:3, type:'type03-main-cannon', file:'type03-main-cannon-tier03.png'},
+    {id:'type03-main-cannon-tier04', name:"Main Direct-Fire Cannon - Tier 4", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:1.54, rateMul:0.91, bulletSpeed:820, color:'#ffd23f', cost:75, tier:4, type:'type03-main-cannon', file:'type03-main-cannon-tier04.png'},
+    {id:'type03-main-cannon-tier05', name:"Main Direct-Fire Cannon - Tier 5", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:1.72, rateMul:0.88, bulletSpeed:820, color:'#ffd23f', cost:100, tier:5, type:'type03-main-cannon', file:'type03-main-cannon-tier05.png'},
+    {id:'type03-main-cannon-tier06', name:"Main Direct-Fire Cannon - Tier 6", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:1.9, rateMul:0.85, bulletSpeed:820, color:'#ffd23f', cost:125, tier:6, type:'type03-main-cannon', file:'type03-main-cannon-tier06.png'},
+    {id:'type03-main-cannon-tier07', name:"Main Direct-Fire Cannon - Tier 7", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:2.08, rateMul:0.82, bulletSpeed:820, color:'#ffd23f', cost:150, tier:7, type:'type03-main-cannon', file:'type03-main-cannon-tier07.png'},
+    {id:'type03-main-cannon-tier08', name:"Main Direct-Fire Cannon - Tier 8", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:2.26, rateMul:0.79, bulletSpeed:820, color:'#ffd23f', cost:175, tier:8, type:'type03-main-cannon', file:'type03-main-cannon-tier08.png'},
+    {id:'type03-main-cannon-tier09', name:"Main Direct-Fire Cannon - Tier 9", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:2.44, rateMul:0.76, bulletSpeed:820, color:'#ffd23f', cost:200, tier:9, type:'type03-main-cannon', file:'type03-main-cannon-tier09.png'},
+    {id:'type03-main-cannon-tier10', name:"Main Direct-Fire Cannon - Tier 10", desc:"Canhão principal equilibrado, navio contra navio", dmgMul:2.62, rateMul:0.73, bulletSpeed:820, color:'#ffd23f', cost:225, tier:10, type:'type03-main-cannon', file:'type03-main-cannon-tier10.png'},
+    {id:'type04-heavy-artillery-tier01', name:"Heavy Artillery Battery - Tier 1", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:1.8, rateMul:1.6, bulletSpeed:700, color:'#ffb347', cost:35, tier:1, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier01.png'},
+    {id:'type04-heavy-artillery-tier02', name:"Heavy Artillery Battery - Tier 2", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:2.12, rateMul:1.55, bulletSpeed:700, color:'#ffb347', cost:60, tier:2, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier02.png'},
+    {id:'type04-heavy-artillery-tier03', name:"Heavy Artillery Battery - Tier 3", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:2.45, rateMul:1.5, bulletSpeed:700, color:'#ffb347', cost:85, tier:3, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier03.png'},
+    {id:'type04-heavy-artillery-tier04', name:"Heavy Artillery Battery - Tier 4", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:2.77, rateMul:1.46, bulletSpeed:700, color:'#ffb347', cost:110, tier:4, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier04.png'},
+    {id:'type04-heavy-artillery-tier05', name:"Heavy Artillery Battery - Tier 5", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:3.1, rateMul:1.41, bulletSpeed:700, color:'#ffb347', cost:135, tier:5, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier05.png'},
+    {id:'type04-heavy-artillery-tier06', name:"Heavy Artillery Battery - Tier 6", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:3.42, rateMul:1.36, bulletSpeed:700, color:'#ffb347', cost:160, tier:6, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier06.png'},
+    {id:'type04-heavy-artillery-tier07', name:"Heavy Artillery Battery - Tier 7", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:3.74, rateMul:1.31, bulletSpeed:700, color:'#ffb347', cost:185, tier:7, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier07.png'},
+    {id:'type04-heavy-artillery-tier08', name:"Heavy Artillery Battery - Tier 8", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:4.07, rateMul:1.26, bulletSpeed:700, color:'#ffb347', cost:210, tier:8, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier08.png'},
+    {id:'type04-heavy-artillery-tier09', name:"Heavy Artillery Battery - Tier 9", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:4.39, rateMul:1.22, bulletSpeed:700, color:'#ffb347', cost:235, tier:9, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier09.png'},
+    {id:'type04-heavy-artillery-tier10', name:"Heavy Artillery Battery - Tier 10", desc:"Artilharia pesada, dano alto, tiro lento, anel de torre enorme", dmgMul:4.72, rateMul:1.17, bulletSpeed:700, color:'#ffb347', cost:260, tier:10, type:'type04-heavy-artillery', file:'type04-heavy-artillery-tier10.png'},
+    {id:'type05-missile-vls-tier01', name:"Guided Missile / VLS Launcher - Tier 1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:1.4, rateMul:1.35, bulletSpeed:620, color:'#ff6b6b', cost:30, tier:1, type:'type05-missile-vls', file:'type05-missile-vls-tier01.png'},
+    {id:'type05-missile-vls-tier02', name:"Guided Missile / VLS Launcher - Tier 2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:1.65, rateMul:1.31, bulletSpeed:620, color:'#ff6b6b', cost:55, tier:2, type:'type05-missile-vls', file:'type05-missile-vls-tier02.png'},
+    {id:'type05-missile-vls-tier03', name:"Guided Missile / VLS Launcher - Tier 3", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:1.9, rateMul:1.27, bulletSpeed:620, color:'#ff6b6b', cost:80, tier:3, type:'type05-missile-vls', file:'type05-missile-vls-tier03.png'},
+    {id:'type05-missile-vls-tier04-v1', name:"Guided Missile / VLS Launcher - Tier 4 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.16, rateMul:1.23, bulletSpeed:620, color:'#ff6b6b', cost:105, tier:4, type:'type05-missile-vls', file:'type05-missile-vls-tier04-v1.png'},
+    {id:'type05-missile-vls-tier04-v2', name:"Guided Missile / VLS Launcher - Tier 4 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.16, rateMul:1.23, bulletSpeed:620, color:'#ff6b6b', cost:105, tier:4, type:'type05-missile-vls', file:'type05-missile-vls-tier04-v2.png'},
+    {id:'type05-missile-vls-tier05-v1', name:"Guided Missile / VLS Launcher - Tier 5 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.41, rateMul:1.19, bulletSpeed:620, color:'#ff6b6b', cost:130, tier:5, type:'type05-missile-vls', file:'type05-missile-vls-tier05-v1.png'},
+    {id:'type05-missile-vls-tier05-v2', name:"Guided Missile / VLS Launcher - Tier 5 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.41, rateMul:1.19, bulletSpeed:620, color:'#ff6b6b', cost:130, tier:5, type:'type05-missile-vls', file:'type05-missile-vls-tier05-v2.png'},
+    {id:'type05-missile-vls-tier06-v1', name:"Guided Missile / VLS Launcher - Tier 6 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.66, rateMul:1.15, bulletSpeed:620, color:'#ff6b6b', cost:155, tier:6, type:'type05-missile-vls', file:'type05-missile-vls-tier06-v1.png'},
+    {id:'type05-missile-vls-tier06-v2', name:"Guided Missile / VLS Launcher - Tier 6 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.66, rateMul:1.15, bulletSpeed:620, color:'#ff6b6b', cost:155, tier:6, type:'type05-missile-vls', file:'type05-missile-vls-tier06-v2.png'},
+    {id:'type05-missile-vls-tier07-v1', name:"Guided Missile / VLS Launcher - Tier 7 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.91, rateMul:1.11, bulletSpeed:620, color:'#ff6b6b', cost:180, tier:7, type:'type05-missile-vls', file:'type05-missile-vls-tier07-v1.png'},
+    {id:'type05-missile-vls-tier07-v2', name:"Guided Missile / VLS Launcher - Tier 7 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:2.91, rateMul:1.11, bulletSpeed:620, color:'#ff6b6b', cost:180, tier:7, type:'type05-missile-vls', file:'type05-missile-vls-tier07-v2.png'},
+    {id:'type05-missile-vls-tier08-v1', name:"Guided Missile / VLS Launcher - Tier 8 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:3.16, rateMul:1.07, bulletSpeed:620, color:'#ff6b6b', cost:205, tier:8, type:'type05-missile-vls', file:'type05-missile-vls-tier08-v1.png'},
+    {id:'type05-missile-vls-tier08-v2', name:"Guided Missile / VLS Launcher - Tier 8 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:3.16, rateMul:1.07, bulletSpeed:620, color:'#ff6b6b', cost:205, tier:8, type:'type05-missile-vls', file:'type05-missile-vls-tier08-v2.png'},
+    {id:'type05-missile-vls-tier09-v1', name:"Guided Missile / VLS Launcher - Tier 9 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:3.42, rateMul:1.03, bulletSpeed:620, color:'#ff6b6b', cost:230, tier:9, type:'type05-missile-vls', file:'type05-missile-vls-tier09-v1.png'},
+    {id:'type05-missile-vls-tier09-v2', name:"Guided Missile / VLS Launcher - Tier 9 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:3.42, rateMul:1.03, bulletSpeed:620, color:'#ff6b6b', cost:230, tier:9, type:'type05-missile-vls', file:'type05-missile-vls-tier09-v2.png'},
+    {id:'type05-missile-vls-tier10-v1', name:"Guided Missile / VLS Launcher - Tier 10 V1", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:3.67, rateMul:0.99, bulletSpeed:620, color:'#ff6b6b', cost:255, tier:10, type:'type05-missile-vls', file:'type05-missile-vls-tier10-v1.png'},
+    {id:'type05-missile-vls-tier10-v2', name:"Guided Missile / VLS Launcher - Tier 10 V2", desc:"Míssil guiado / VLS, dano alto, projétil mais lento", dmgMul:3.67, rateMul:0.99, bulletSpeed:620, color:'#ff6b6b', cost:255, tier:10, type:'type05-missile-vls', file:'type05-missile-vls-tier10-v2.png'},
+    {id:'type06-railgun-tier01', name:"Siege Railgun / Energy Beam - Tier 1", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:2.5, rateMul:2.4, bulletSpeed:1200, color:'#c084fc', cost:50, tier:1, type:'type06-railgun', file:'type06-railgun-tier01.png'},
+    {id:'type06-railgun-tier02', name:"Siege Railgun / Energy Beam - Tier 2", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:2.95, rateMul:2.33, bulletSpeed:1200, color:'#c084fc', cost:75, tier:2, type:'type06-railgun', file:'type06-railgun-tier02.png'},
+    {id:'type06-railgun-tier03', name:"Siege Railgun / Energy Beam - Tier 3", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:3.4, rateMul:2.26, bulletSpeed:1200, color:'#c084fc', cost:100, tier:3, type:'type06-railgun', file:'type06-railgun-tier03.png'},
+    {id:'type06-railgun-tier04', name:"Siege Railgun / Energy Beam - Tier 4", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:3.85, rateMul:2.18, bulletSpeed:1200, color:'#c084fc', cost:125, tier:4, type:'type06-railgun', file:'type06-railgun-tier04.png'},
+    {id:'type06-railgun-tier05', name:"Siege Railgun / Energy Beam - Tier 5", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:4.3, rateMul:2.11, bulletSpeed:1200, color:'#c084fc', cost:150, tier:5, type:'type06-railgun', file:'type06-railgun-tier05.png'},
+    {id:'type06-railgun-tier06', name:"Siege Railgun / Energy Beam - Tier 6", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:4.75, rateMul:2.04, bulletSpeed:1200, color:'#c084fc', cost:175, tier:6, type:'type06-railgun', file:'type06-railgun-tier06.png'},
+    {id:'type06-railgun-tier07', name:"Siege Railgun / Energy Beam - Tier 7", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:5.2, rateMul:1.97, bulletSpeed:1200, color:'#c084fc', cost:200, tier:7, type:'type06-railgun', file:'type06-railgun-tier07.png'},
+    {id:'type06-railgun-tier08', name:"Siege Railgun / Energy Beam - Tier 8", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:5.65, rateMul:1.9, bulletSpeed:1200, color:'#c084fc', cost:225, tier:8, type:'type06-railgun', file:'type06-railgun-tier08.png'},
+    {id:'type06-railgun-tier09', name:"Siege Railgun / Energy Beam - Tier 9", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:6.1, rateMul:1.82, bulletSpeed:1200, color:'#c084fc', cost:250, tier:9, type:'type06-railgun', file:'type06-railgun-tier09.png'},
+    {id:'type06-railgun-tier10', name:"Siege Railgun / Energy Beam - Tier 10", desc:"Railgun de cerco, dano enorme, recarga longa, projétil muito rápido", dmgMul:6.55, rateMul:1.75, bulletSpeed:1200, color:'#c084fc', cost:275, tier:10, type:'type06-railgun', file:'type06-railgun-tier10.png'}
   ];
   const CANNON_BY_ID={}; CANNONS.forEach(c=>CANNON_BY_ID[c.id]=c);
   function currentCannon(){ return CANNON_BY_ID[player.cannonId]||CANNONS[0]; }
@@ -480,6 +551,7 @@
     player.maxHp=sh.hp; player.hp=sh.hp; player.maxShield=sh.shield; player.shield=sh.shield;
     player.speed=sh.speed; player.damage=sh.damage; player.fireRate=sh.fireRate;
     player.radius=15*sh.scale*(1+(sh.tier-1)*0.06);
+    initSlotCannons(); // slots da nova nave: canhão equipado vai para cada slot livre do casco
     if(announce && (wasTier!==sh.tier || wasId!==id)){
       const f=$('evolveFlash'); f.classList.remove('show'); void f.offsetWidth; f.classList.add('show');
       spawnParticles(player.x,player.y,'#ffd23f',46,240); spawnParticles(player.x,player.y,'#38e1ff',34,190);
@@ -499,7 +571,7 @@
     beep(660,0.12,'sine',0.07); updateHUD();
   }
 
-  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, turretAngle:-Math.PI/2, recoil:0, lastFireAt:0, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'], cannonId:'standard', cannonsOwned:['standard'], zoomOut:false };
+  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, turretAngle:-Math.PI/2, recoil:0, lastFireAt:0, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'], cannonId:'type03-main-cannon-tier01', cannonsOwned:['type03-main-cannon-tier01'], slotCannons:{S1:'type03-main-cannon-tier01',S2:'type03-main-cannon-tier01',S3:'type03-main-cannon-tier01',S4:'type03-main-cannon-tier01'}, zoomOut:false };
   let cam={x:0,y:0};
   let camZoom=1.08, shootingStar=null, starTimer=4;
   let wave=1, waveState='combat', waveTimer=0, enemiesLeftToSpawn=0, spawnTimer=0;
@@ -643,6 +715,28 @@
     ctx.drawImage(img, -worldW/2, -worldH/2, worldW, worldH);
     ctx.restore(); return true;
   }
+  // ---------- SLOTS DE CANHÃO: para trocar a arte, coloque um PNG transparente em assets/cannons/<slot>.png, apontando para cima, ~200x200px, e o jogo usa ele no lugar do canhão desenhado ----------
+  //   - assets/cannons/main.png  -> slot 1, canhão principal (torre central, gira com turretAngle)
+  //   - assets/cannons/side.png  -> slots 2-3, canhões laterais (Tier 4+, giram com turretAngle)
+  //   Formato: PNG com fundo transparente, apontando para CIMA, ~200x200px (o jogo escala para o tamanho da torre).
+  //   Sem esses arquivos o jogo usa os canhões desenhados (fallback) — nada quebra. Lucas vai produzir a arte dos canhões.
+  // ---------- SLOTS DE CANHÃO POR NAVE (identificados na arte: círculos = bases das torretas) ----------
+  // Coordenadas locais: x -0.5 (esq) a +0.5 (dir), y -0.5 (proa) a +0.5 (popa), nariz para cima.
+  // Tier 1-2: 4 slots, Tier 3: 5, Tier 4-5: 6, Tier 6-7: 8, Tier 8-10: 9. Fonte: cannon-slots.json
+  // Quando o player compra um canhão, ele é equipado no slot S1 (Principal) e nos slots laterais/frontais
+  // livres da nave atual (player.slotCannons), então o canhão aparece no lugar certo do casco.
+  const CANNON_SLOTS_BY_SHIP={"tier1-vanguard":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier1-striker":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier1-sentinel":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier1-recon":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier2-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier2-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier2-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22}],"tier3-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier3-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier3-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S4","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier4-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier4-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier4-ship4":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier5-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier5-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier5-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier6-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier6-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier6-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier7-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier7-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier7-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier7-ship4":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2}],"tier8-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier8-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier8-ship4":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier9-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier9-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier9-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier10-ship1":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier10-ship2":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}],"tier10-ship3":[{"id":"S1","label":"Principal","x":0.0,"y":-0.05,"type":"main","size":0.34},{"id":"S2","label":"Proa","x":0.0,"y":-0.32,"type":"front","size":0.28},{"id":"S3","label":"Proa 2","x":0.0,"y":-0.18,"type":"front","size":0.28},{"id":"S4","label":"Lateral esq.","x":-0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S5","label":"Lateral dir.","x":0.3,"y":-0.02,"type":"side","size":0.22},{"id":"S6","label":"Lateral esq. 2","x":-0.32,"y":0.18,"type":"side","size":0.22},{"id":"S7","label":"Lateral dir. 2","x":0.32,"y":0.18,"type":"side","size":0.22},{"id":"S8","label":"Traseiro","x":0.0,"y":0.28,"type":"rear","size":0.2},{"id":"S9","label":"Popa","x":0.0,"y":0.42,"type":"rear","size":0.2}]};
+  function slotsForShip(id){ return CANNON_SLOTS_BY_SHIP[id]||CANNON_SLOTS_BY_SHIP['tier1-vanguard']; }
+  function slotsForCurrentShip(){ return slotsForShip(player.shipFile); }
+  // Posição de um slot no mundo: local (x*worldW, y*worldH) girado pelo ângulo do casco (player.angle)
+  function slotWorldPos(slot, worldW, worldH){ const lx=slot.x*worldW, ly=slot.y*worldH; const a=player.angle+Math.PI/2; const ca=Math.cos(a), sa=Math.sin(a); return {x: player.x + lx*ca - ly*sa, y: player.y + lx*sa + ly*ca}; }
+  function initSlotCannons(){ player.slotCannons={}; slotsForCurrentShip().forEach(s=>{ player.slotCannons[s.id]= (s.type==='main') ? player.cannonId : player.cannonId; }); }
+  const CANNON_ART={}; let _cannonArtMain=false, _cannonArtSide=false;
+  function loadEquippedCannonArt(){ const c=currentCannon(); if(!c) return; const im=new Image(); im.onload=()=>{ CANNON_ART.main=im; CANNON_ART.side=im; _cannonArtMain=true; _cannonArtSide=true; }; im.onerror=()=>{ _cannonArtMain=false; _cannonArtSide=false; }; im.src='assets/cannons/'+c.file; }
+  function loadCannonArt(){ loadEquippedCannonArt(); }
+  loadCannonArt();
+  // size = comprimento do canhão ao longo do cano; a largura segue a proporção da arte (sem esticar) e cabe no slot da nave
+  function drawCannonArt(img,x,y,angle,size){ if(!img||!img.complete||!img.naturalWidth) return false; const w=size*(img.naturalWidth/img.naturalHeight); ctx.save(); ctx.translate(x,y); ctx.rotate(angle+Math.PI/2); ctx.imageSmoothingEnabled=true; ctx.drawImage(img,-w/2,-size/2,w,size); ctx.restore(); return true; }
   // Inimigos em pixel art
   const ENEMY_SPRITES={
     chaser: makeSprite(18,20,(px)=>{ const cx=8; px(cx,1,2,3,'#ff4d6d'); px(cx-1,4,4,8,'#c2183f'); px(cx,5,1,5,'#ffd23f'); px(1,10,6,4,'#7a1030'); px(11,10,6,4,'#7a1030'); px(0,13,2,3,'#ff4d6d'); px(16,13,2,3,'#ff4d6d'); px(cx-2,12,5,5,'#5c0d24'); px(cx,17,1,2,'#ff9f43'); px(cx+2,17,1,2,'#ff9f43'); }),
@@ -696,7 +790,7 @@
 
   // ---------- UI ----------
   const $=id=>document.getElementById(id);
-  function showToast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2600); }
+  function showToast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('show'),2000); } // só um toast por vez, 2s
   let _treeSig='';
   function renderResearchTree(){
     const el=$('researchTree'); if(!el) return;
@@ -726,11 +820,10 @@
     $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield));
     document.querySelector('#hpBar i').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
     document.querySelector('#shBar i').style.width=clamp(player.shield/player.maxShield*100,0,100)+'%';
-    $('mineralText').textContent=player.minerals; $('scoreText').textContent=player.score; $('waveText').textContent=wave;
-    $('sectorText').textContent=Math.floor(player.x/CHUNK)+', '+Math.floor(player.y/CHUNK);
+    $('mineralText').textContent=player.minerals; $('waveText').textContent=wave; // pontos e setor saíram do topbar (HUD limpo); seguem no jogo (player.score) e no fim de jogo
     const sh=currentShip(), _sc=shipScale();
     const _artImg=$('evoShipImg'); if(_artImg) _artImg.src=sh.art;
-    $('shipClassText').textContent=sh.name; $('shipScaleText').textContent=_sc.toFixed(2)+'×';
+    $('shipClassText').textContent=sh.name+' • '+_sc.toFixed(2)+'×';
     $('evoClassName').textContent=sh.name+' — Tier '+sh.tier; $('evoDesc').textContent='Tier '+sh.tier+' • '+sh.roleLabel+' • HP '+sh.hp+' • Escudo '+sh.shield+' • Vel '+sh.speed+' • Dano '+sh.damage+' • Tiro '+sh.fireRate+'ms.';
     $('evoBarFill').style.width=clamp(4+(player.owned.length/32)*96,4,100)+'%';
     $('evoSizeText').textContent='Tamanho '+_sc.toFixed(2)+'× • Câmera '+targetZoom().toFixed(2)+'× • Naves: '+player.owned.length+'/32';
@@ -740,6 +833,7 @@
     $('baseMinerals').textContent=player.minerals;
     document.querySelectorAll('[data-buy]').forEach(btn=>{ btn.disabled = player.minerals < 10; });
     const zb=$('zoomBtn'); if(zb) zb.textContent=player.zoomOut?'🔍 Zoom: Amplo':'🔍 Zoom: Normal';
+    const fb=$('fsBtn'); if(fb) fb.textContent=document.fullscreenElement?'⛶ Sair da tela cheia':'⛶ Tela cheia';
     if(!$('baseOverlay').classList.contains('hidden')){ renderResearchTree(); renderCannonList(); }
   }
   function updateReloadUI(){
@@ -752,7 +846,10 @@
     const rt=$('reloadText'); if(rt) rt.textContent=ready?'Pronta':'Recarregando';
     const sw=$('reloadSideWrap'); if(sw) sw.style.display=player.tier>=4?'flex':'none';
   }
+  let dmgExpanded=false;
+  function setDmgExpanded(v){ dmgExpanded=v; const p=$('dmgPanel'); if(p) p.classList.toggle('collapsed',!v); const t=$('dmgToggle'); if(t) t.textContent=v?'🛡️ Danos ▾':'🛡️ Danos ▸'; }
   function updateDamageMonitor(){
+    if(dmgExpanded && time-lastHitAt>5) setDmgExpanded(false); // sem dano há 5s: recolhe sozinho
     const hullPct=clamp(player.hp/player.maxHp*100,0,100), shPct=clamp(player.shield/player.maxShield*100,0,100);
     const motor=clamp(100 - sysDmg - (100-hullPct)*0.4, 0, 100);
     const weapon=clamp(100 - sysDmg*0.8 - (100-hullPct)*0.5, 0, 100);
@@ -760,7 +857,8 @@
     set('dmgHullBar','dmgHullText',hullPct); set('dmgShieldBar','dmgShieldText',shPct);
     set('dmgMotorBar','dmgMotorText',motor); set('dmgWeaponBar','dmgWeaponText',weapon);
   }
-  function setObjective(html){ $('objectiveText').innerHTML=html; }
+  let _objTimer=null;
+  function setObjective(html){ $('objectiveText').innerHTML=html; const box=$('objectiveBox'); if(!box) return; box.classList.remove('hidden-obj'); clearTimeout(_objTimer); _objTimer=setTimeout(()=>box.classList.add('hidden-obj'),8000); } // reaparece a cada onda/base, some sozinho em 8s (ou no ✕)
 
   // ---------- Input ----------
   window.addEventListener('keydown', e=>{
@@ -769,6 +867,7 @@
     if(e.key.toLowerCase()==='e' && nearBase && running && !docked) openBase();
     if(e.key.toLowerCase()==='p' && running) togglePause();
     if(e.key.toLowerCase()==='z' && running) toggleZoom();
+    if(e.key.toLowerCase()==='f' && running) toggleFullscreen();
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   });
   window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; if(e.key===' ') keys['space']=false; });
@@ -792,27 +891,32 @@
   let _cannonSig='';
   function buyCannon(id){
     const c=CANNON_BY_ID[id]; if(!c || player.cannonsOwned.includes(id)) return;
+    if(c.tier>player.tier){ showToast('🔒 Canhão Tier '+c.tier+' bloqueado: evolua sua nave até o Tier '+c.tier+'.'); return; }
     if(player.minerals<c.cost){ showToast('⛏️ Faltam '+(c.cost-player.minerals)+' minérios para comprar '+c.name+'.'); return; }
-    player.minerals-=c.cost; player.cannonsOwned.push(id); player.cannonId=id;
-    showToast('🔫 Canhão comprado e equipado: '+c.name+'!'); beep(660,0.12,'sine',0.07); updateHUD();
+    player.minerals-=c.cost; player.cannonsOwned.push(id); player.cannonId=id; loadEquippedCannonArt(); initSlotCannons();
+    showToast('🔫 Canhão comprado e equipado nos slots da nave: '+c.name+'!'); beep(660,0.12,'sine',0.07); updateHUD();
   }
   function equipCannon(id){
     const c=CANNON_BY_ID[id]; if(!c || !player.cannonsOwned.includes(id)) return;
-    player.cannonId=id; showToast('🔫 Canhão equipado: '+c.name); beep(660,0.12,'sine',0.07); updateHUD();
+    if(c.tier>player.tier){ showToast('🔒 Canhão Tier '+c.tier+' bloqueado.'); return; }
+    player.cannonId=id; loadEquippedCannonArt(); initSlotCannons(); showToast('🔫 Canhão equipado nos slots da nave: '+c.name); beep(660,0.12,'sine',0.07); updateHUD();
   }
   function renderCannonList(){
     const el=$('cannonList'); if(!el) return;
-    const sig=player.minerals+'|'+player.cannonsOwned.join(',')+'|'+player.cannonId+'|'+player.fireRate;
+    const sig=player.minerals+'|'+player.cannonsOwned.join(',')+'|'+player.cannonId+'|'+player.fireRate+'|'+player.shipFile+'|'+JSON.stringify(player.slotCannons||{});
     if(sig===_cannonSig) return; _cannonSig=sig;
-    let html='';
+    let html=''; let _lastType='';
     CANNONS.forEach(c=>{
+      if(c.type!==_lastType){ _lastType=c.type; html+='<div style="font-weight:800;margin:10px 0 4px;color:#aef7ff">'+c.typeName+'</div>'; }
       const owned=player.cannonsOwned.includes(c.id), equipped=player.cannonId===c.id;
       const effDmg=Math.round(player.damage*c.dmgMul*10)/10, effMs=Math.round(player.fireRate*c.rateMul);
       let btn;
       if(equipped) btn='<button class="equip" disabled>✓ Equipado</button>';
       else if(owned) btn='<button class="equip" data-cannon-equip="'+c.id+'">Equipar</button>';
       else btn='<button data-cannon-buy="'+c.id+'" '+(player.minerals<c.cost?'disabled':'')+'>Comprar '+c.cost+' ⛏️</button>';
-      html+='<div class="tree-row'+(equipped?' equipped':'')+'"><div style="width:14px;height:14px;border-radius:50%;background:'+c.color+';flex:none;margin-top:6px"></div><div class="ti"><strong>'+c.name+'</strong><span>'+c.desc+' • Dano '+effDmg+' (×'+c.dmgMul+') • Tiro ~'+effMs+'ms • Vel '+c.bulletSpeed+'</span></div>'+btn+'</div>';
+      const locked=c.tier>player.tier;
+      if(locked) btn='<button disabled>🔒 Tier '+c.tier+'</button>';
+      html+='<div class="tree-row'+(equipped?' equipped':'')+'"><div style="width:14px;height:14px;border-radius:50%;background:'+c.color+';flex:none;margin-top:6px"></div><div class="ti"><strong>'+c.name+'</strong><span>'+c.desc+' • Dano '+effDmg+' (×'+c.dmgMul+') • Tiro ~'+effMs+'ms • Vel '+c.bulletSpeed+(locked?' • 🔒 precisa Tier '+c.tier:'')+'</span></div>'+btn+'</div>';
     });
     el.innerHTML=html;
     el.querySelectorAll('[data-cannon-buy]').forEach(b=>b.addEventListener('click',()=>buyCannon(b.dataset.cannonBuy)));
@@ -837,7 +941,7 @@
 
   // ---------- Fluxo ----------
   function resetGame(){
-    player.x=0;player.y=0;player.vx=0;player.vy=0;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='standard';player.cannonsOwned=['standard'];player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; boostCur=1;
+    player.x=0;player.y=0;player.vx=0;player.vy=0;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='type03-main-cannon-tier01';player.cannonsOwned=['type03-main-cannon-tier01'];player.slotCannons={S1:'type03-main-cannon-tier01',S2:'type03-main-cannon-tier01',S3:'type03-main-cannon-tier01',S4:'type03-main-cannon-tier01'};player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; boostCur=1;
     destroyed.clear(); chunks.clear();
     [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>o.active=false);
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
@@ -849,15 +953,20 @@
   $('startBtn').addEventListener('click', startGame);
   $('restartBtn').addEventListener('click', startGame);
   $('restartBtn2').addEventListener('click', ()=>{ $('pauseOverlay').classList.add('hidden'); paused=false; startGame(); });
-  $('resetBtn').addEventListener('click', ()=>{ $('startOverlay').classList.add('hidden'); startGame(); });
+  const _resetBtn=$('resetBtn'); if(_resetBtn) _resetBtn.addEventListener('click', ()=>{ $('startOverlay').classList.add('hidden'); startGame(); });
   $('resumeBtn').addEventListener('click', togglePause);
   $('pauseBtn').addEventListener('click', ()=>{ if(running) togglePause(); });
   $('zoomBtn').addEventListener('click', toggleZoom);
+  function toggleFullscreen(){ if(!document.fullscreenElement){ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(()=>{}); } else if(document.exitFullscreen) document.exitFullscreen(); }
+  const _fsBtn=$('fsBtn'); if(_fsBtn) _fsBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', ()=>{ const b=$('fsBtn'); if(b) b.textContent=document.fullscreenElement?'⛶ Sair da tela cheia':'⛶ Tela cheia'; });
+  const _dmgBtn=$('dmgToggle'); if(_dmgBtn) _dmgBtn.addEventListener('click', ()=>setDmgExpanded(!dmgExpanded));
+  const _objBtn=$('objClose'); if(_objBtn) _objBtn.addEventListener('click', ()=>{ const box=$('objectiveBox'); if(box) box.classList.add('hidden-obj'); });
   $('soundBtn').addEventListener('click', function(){ soundOn=!soundOn; this.textContent = soundOn?'🔊 Som: ligado':'🔇 Som: desligado'; if(soundOn) beep(600,0.08,'sine',0.05); });
 
   function damagePlayer(dmg){
     if(gameOver) return;
-    sysDmg=Math.min(70, sysDmg + Math.max(0,dmg)*1.2); lastHitAt=time; // motor/arma sofrem junto e se recuperam
+    sysDmg=Math.min(70, sysDmg + Math.max(0,dmg)*1.2); lastHitAt=time; setDmgExpanded(true); // abre o monitor de danos ao levar dano
     if(player.shield>0){ const absorbed=Math.min(player.shield,dmg); player.shield-=absorbed; dmg-=absorbed; }
     if(dmg>0) player.hp-=dmg;
     spawnParticles(player.x,player.y,'#38e1ff',6,80);
@@ -911,9 +1020,15 @@
     if(wantFire && time*1000 - player.lastShot > _effRate){
       player.lastShot=time*1000; player.lastFireAt=time*1000;
       player.recoil=Math.min(10, 7*shipScale()); // recuo do canhão ao atirar
-      const _bo=shipNose()+6, _ta=player.turretAngle; // tiro nasce na ponta da proa (não dentro do casco maior)
-      fireBullet(bullets, player.x+Math.cos(_ta)*_bo, player.y+Math.sin(_ta)*_bo, _ta+(Math.random()-0.5)*0.03, _cn.bulletSpeed, player.damage*_cn.dmgMul, true, _cn.color);
-      if(player.tier>=4){ fireBullet(bullets, player.x+Math.cos(_ta)*_bo-Math.sin(_ta)*player.radius*0.55, player.y+Math.sin(_ta)*_bo+Math.cos(_ta)*player.radius*0.55, _ta+(Math.random()-0.5)*0.03, _cn.bulletSpeed, player.damage*0.7*_cn.dmgMul, true, _cn.color); fireBullet(bullets, player.x+Math.cos(_ta)*_bo+Math.sin(_ta)*player.radius*0.55, player.y+Math.sin(_ta)*_bo-Math.cos(_ta)*player.radius*0.55, _ta+(Math.random()-0.5)*0.03, _cn.bulletSpeed, player.damage*0.7*_cn.dmgMul, true, _cn.color); }
+      const _ta=player.turretAngle; // tiro sai de cada slot de canhão da nave, na posição certa do casco
+      const _wh=150*Math.pow(shipScale(),0.8)*(1+player.evo*0.07), _ww=_wh*0.6;
+      slotsForCurrentShip().forEach(slot=>{
+        if(!player.slotCannons || !player.slotCannons[slot.id]) return;
+        const sp=slotWorldPos(slot,_ww,_wh);
+        const isMain=slot.type==='main';
+        const dmgMul=isMain?1:0.7;
+        fireBullet(bullets, sp.x+Math.cos(_ta)*12, sp.y+Math.sin(_ta)*12, _ta+(Math.random()-0.5)*0.03, _cn.bulletSpeed, player.damage*dmgMul*_cn.dmgMul, true, _cn.color);
+      });
       beep(880,0.05,'square',0.028);
     }
     // Escudo regenera fora de combate recente
@@ -1009,7 +1124,7 @@
     updateHUDLight();
   }
   let hudTick=0;
-  function updateHUDLight(){ hudTick++; if(hudTick%12===0){ $('sectorText').textContent=Math.floor(player.x/CHUNK)+', '+Math.floor(player.y/CHUNK);
+  function updateHUDLight(){ hudTick++; if(hudTick%12===0){
     document.querySelector('#hpBar i').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
     document.querySelector('#shBar i').style.width=clamp(player.shield/player.maxShield*100,0,100)+'%';
     $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield)); updateReloadUI(); updateDamageMonitor(); } }
@@ -1165,14 +1280,23 @@
       if(!drawShipArt(artImg, px2, py2, player.angle, worldH)) drawSprite(spr, px2, py2, player.angle, worldW);
       drawHullDamage(px2, py2, worldW, worldH, player.angle, clamp(player.hp/player.maxHp,0,1), 7);
       // Torre do canhão: pequena e discreta (no máx. ~20% do casco) - gira sozinha com a mira
+      // SLOTS DE CANHÃO (CANNON_SLOTS): se assets/cannons/main.png / side.png existirem, o PNG gira com turretAngle no lugar do desenho; senão, o desenho abaixo é o fallback.
       (function(){
         const bl=worldH*0.16, bw=3, rec=player.recoil;
-        // base circular da torre, no centro da nave
+        if(_cannonArtMain){
+          // cada slot desenha o canhão equipado no seu tamanho: Principal 0.34×, Proa 0.28×, Lateral 0.22×, Traseiro 0.20× do comprimento da nave
+          slotsForCurrentShip().forEach(slot=>{
+            const sp=slotWorldPos(slot, worldW, worldH);
+            drawCannonArt(CANNON_ART.main, sp.x-cam.x, sp.y-cam.y, player.turretAngle, (slot.size||0.22)*worldH);
+          });
+          return; // arte própria em uso: não desenha os canhões de fallback
+        }
+        // base circular da torre, no centro da nave (fallback desenhado)
         ctx.fillStyle='#26335c'; ctx.strokeStyle='#5b6f9e'; ctx.lineWidth=2;
         ctx.beginPath(); ctx.arc(px2, py2, worldH*0.07, 0, Math.PI*2); ctx.fill(); ctx.stroke();
         ctx.fillStyle='#0e7fa8'; ctx.beginPath(); ctx.arc(px2, py2, worldH*0.025, 0, Math.PI*2); ctx.fill();
-        // canhões: giram com turretAngle, recuam ao atirar (ponta fica dentro do casco)
-        const offs = player.tier>=4 ? [-worldW*0.06, worldW*0.06, -worldW*0.12, worldW*0.12] : [-worldW*0.06, worldW*0.06];
+        // canhões nos slots da nave: cada slot equipado desenha um cano na posição certa do casco, girando com turretAngle
+        const offs = slotsForCurrentShip().map(s=>s.x*worldW);
         ctx.save(); ctx.translate(px2,py2); ctx.rotate(player.turretAngle); ctx.translate(-rec,0);
         offs.forEach(oy=>{
           ctx.fillStyle='#2b3242'; ctx.fillRect(-bl*0.20, oy-bw/2, bl, bw);
@@ -1196,9 +1320,9 @@
     drawRadar(near);
   }
   function drawRadar(near){
-    const S=264, C=S/2, scale=S/2/2600;
+    const S=180, C=S/2, scale=S/2/2600; // radar menor (180px, era 264), canto inferior direito
     rctx.clearRect(0,0,S,S);
-    rctx.strokeStyle='rgba(56,225,255,.18)'; rctx.beginPath(); rctx.arc(C,C,62,0,Math.PI*2); rctx.stroke(); rctx.beginPath(); rctx.arc(C,C,118,0,Math.PI*2); rctx.stroke();
+    rctx.strokeStyle='rgba(56,225,255,.18)'; rctx.beginPath(); rctx.arc(C,C,42,0,Math.PI*2); rctx.stroke(); rctx.beginPath(); rctx.arc(C,C,80,0,Math.PI*2); rctx.stroke();
     rctx.strokeStyle='rgba(56,225,255,.10)'; rctx.beginPath(); rctx.moveTo(C,6); rctx.lineTo(C,S-6); rctx.moveTo(6,C); rctx.lineTo(S-6,C); rctx.stroke();
     function dot(wx,wy,color,r){ const dx=(wx-player.x)*scale, dy=(wy-player.y)*scale; if(dx*dx+dy*dy>(C-8)*(C-8)) return; rctx.fillStyle=color; rctx.beginPath(); rctx.arc(C+dx,C+dy,r,0,Math.PI*2); rctx.fill(); }
     const all=nearbyObjects(player.x,player.y,2600);
@@ -1218,7 +1342,7 @@
     let dt=(now-last)/1000; last=now; if(dt>0.05) dt=0.05;
     fpsAcc+=dt; fpsCount++; fpsTimer+=dt; if(fpsTimer>0.5){ fps=Math.round(fpsCount/fpsAcc); fpsAcc=0;fpsCount=0;fpsTimer=0;
       const activeEnemies=enemies.filter(e=>e.active).length;
-      $('perfText').textContent='FPS '+fps+' • Setores ativos: '+chunks.size+' • Inimigos ativos: '+activeEnemies+'/36 • Tiros em pool: 380';
+      const _pt=$('perfText'); if(_pt) _pt.textContent='FPS '+fps;
     }
     if(running && !paused && !docked && !gameOver) update(dt);
     else if(running){ cam.x=player.x-(W/camZoom)/2; cam.y=player.y-(H/camZoom)/2; }
