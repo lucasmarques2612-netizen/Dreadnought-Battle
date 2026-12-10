@@ -172,6 +172,7 @@
   .round-btn{ width:68px;height:68px;border-radius:50%; border:1px solid rgba(255,255,255,.2); font-weight:900; color:white; font-size:12px }
   #btnFire{ background:rgba(255,77,109,.9); width:78px;height:78px }
   #btnBoost{ background:rgba(255,210,63,.9); color:#221a00 }
+  #btnBoost.on{ background:rgba(56,189,248,.95); color:#04121f; box-shadow:0 0 14px rgba(56,189,248,.9) }
 
   .bottombar{
     position:absolute; bottom:0; left:0; right:0;
@@ -255,12 +256,12 @@
           <span class="kbd">W A S D / Setas</span><span>mover</span>
           <span class="kbd">Mouse</span><span>mirar</span>
           <span class="kbd">Clique / Espaço</span><span>atirar</span>
-          <span class="kbd">Shift</span><span>turbo</span>
+          <span class="kbd">Shift</span><span>supercruzeiro</span>
           <span class="kbd">E</span><span>atracar</span>
           <span class="kbd">P</span><span>pausar</span>
         </div>
         <p style="font-size:12.5px;color:var(--muted);margin-top:12px">📱 No celular: joystick esquerdo move, botão vermelho atira (mira automática no inimigo mais perto).</p>
-        <div style="font-size:10px;color:var(--muted);margin-top:8px">Versão 10/12 08:59 -03</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:8px">Versão 10/12 09:48 -03</div>
         <button class="btn-primary" id="startBtn">▶ Começar a jogar</button>
       </div>
     </div>
@@ -321,7 +322,7 @@
     <div class="mobile-controls">
       <div class="joystick" id="joystick"><div class="stick" id="stick"></div></div>
       <div class="fire-group">
-        <button class="round-btn" id="btnBoost">TURBO</button>
+        <button class="round-btn" id="btnBoost">CRUZEIRO</button>
         <button class="round-btn" id="btnFire">ATIRAR<svg class="fire-ring" viewBox="0 0 26 26"><circle class="ring-bg" cx="13" cy="13" r="10"/><circle class="ring-fg" id="fireRingFg" cx="13" cy="13" r="10" stroke-dasharray="63" stroke-dashoffset="0"/></svg></button>
       </div>
     </div>
@@ -336,7 +337,7 @@
       <button class="small-btn" id="fsBtn">⛶ Tela cheia</button>
       <button class="small-btn" id="debugBtn">🔧 Debug</button>
     </div>
-    <span style="font-size:10px;color:var(--muted)">v 10/12 08:59 -03</span>
+    <span style="font-size:10px;color:var(--muted)">v 10/12 09:48 -03</span>
   </footer>
 </div>
 
@@ -357,6 +358,8 @@
   function clamp(v,a,b){ return Math.max(a,Math.min(b,v)); }
   function dist2(ax,ay,bx,by){ const dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; }
   function len(x,y){ return Math.hypot(x,y)||1; }
+  const lerp=(a,b,t)=>a+(b-a)*t; // interpolação linear (modelo Orbital)
+  const normAng=a=>Math.atan2(Math.sin(a),Math.cos(a)); // normaliza ângulo para -PI..PI (modelo Orbital)
 
   // ---------- Audio simples (WebAudio, sem arquivos) ----------
   let audioCtx=null, soundOn=true;
@@ -584,18 +587,18 @@
     beep(660,0.12,'sine',0.07); updateHUD();
   }
 
-  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, turretAngle:-Math.PI/2, recoil:0, lastFireAt:0, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'], cannonId:'type03-main-cannon-tier01', cannonsOwned:['type03-main-cannon-tier01'], slotCannons:{S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null}, zoomOut:false, dmgSpots:[] };
+  const player = { x:0,y:0,vx:0,vy:0,angle:-Math.PI/2, angVel:0, turnRcs:0, brakeRcs:0, supercruise:false, turretAngle:-Math.PI/2, recoil:0, lastFireAt:0, hp:100,maxHp:100, shield:50,maxShield:50, shieldRegen:6, speed:235, damage:16, fireRate:170, radius:16, minerals:0, score:0, lastShot:0, evo:0, tier:1, shipFile:'tier1-vanguard', owned:['tier1-vanguard'], cannonId:'type03-main-cannon-tier01', cannonsOwned:['type03-main-cannon-tier01'], slotCannons:{S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null}, zoomOut:false, dmgSpots:[] };
   let cam={x:0,y:0};
   let camZoom=1.08, shootingStar=null, starTimer=4;
   let wave=1, waveState='combat', waveTimer=0, enemiesLeftToSpawn=0, spawnTimer=0;
   let waveTotal=0, spawnedCount=0, capitalSpawned=0, capitalTarget=0, capitalThresholds=[]; // mini-boss: naves capitais por onda
   let keys={}, mouse={x:W/2,y:H/2-100,down:false};
-  let joy={active:false,dx:0,dy:0}; let joyTouchId=null; let firingMobile=false, boostingMobile=false; let fireTouchId=null, boostTouchId=null; // IDs dos toques: sem eles, o primeiro toque da lista misturava o dedo do joystick com o dedo do ATIRAR/TURBO (o botão fica à direita, então o joystick lia dx positivo e a nave virava sozinha para a direita)
-  const DBG={joy:false,dx:0,dy:0,des:null,hull:0,spd:0,tur:0}; // estado de diagnóstico (painel Debug): joystick, _desiredHeading, ângulo do casco e do canhão
+  let joy={active:false,dx:0,dy:0}; let joyTouchId=null; let firingMobile=false; let fireTouchId=null; // IDs dos toques: sem eles, o primeiro toque da lista misturava o dedo do joystick com o dedo do ATIRAR/TURBO (o botão fica à direita, então o joystick lia dx positivo e a nave virava sozinha para a direita)
+  const DBG={joy:false,dx:0,dy:0,rot:0,thr:0,angVel:0,turn:0,sc:false,hull:0,spd:0,tur:0}; // estado de diagnóstico (painel Debug): joystick, leme, empuxo, velocidade angular, giro, supercruzeiro, ângulo do casco e do canhão
   const _deg360=a=>{ const d=a*180/Math.PI%360; return (d+360)%360; }; // radianos -> graus 0-360 (0=direita, 90=baixo, 180=esquerda, 270=cima)
   let nearBase=null;
   let time=0, fps=60, fpsAcc=0, fpsCount=0, fpsTimer=0;
-  let sysDmg=0, lastHitAt=-99, boostCur=1; // sysDmg: dano aos sistemas (motor/arma) — sobe ao levar dano, recupera com o tempo
+  let sysDmg=0, lastHitAt=-99, _rcsTimer=0; // sysDmg: dano aos sistemas (motor/arma) — sobe ao levar dano, recupera com o tempo; _rcsTimer: intervalo dos jatos RCS ao virar
 
   // Pools (object pooling = sem criar/destruir no loop)
   function makePool(n, factory){ const arr=[]; for(let i=0;i<n;i++){ const o=factory(); o.active=false; arr.push(o);} return arr; }
@@ -916,7 +919,7 @@
     const roll=Math.random();
     let type='chaser';
     if(wave>=2 && roll<0.35) type='swarm'; else if(wave>=2 && roll<0.22+0.35) type='kamikaze'; else if(wave>=3 && roll>0.82) type='tank';
-    e.active=true; e.x=x;e.y=y;e.vx=0;e.vy=0;e.type=type;e.shootCd=1+Math.random()*1.5;e.dmgSpots=[];
+    e.active=true; e.x=x;e.y=y;e.vx=0;e.vy=0;e.type=type;e.shootCd=1+Math.random()*1.5;e.dmgSpots=[]; e.angle=Math.atan2(player.y-y,player.x-x); // nasce virado para o jogador
     if(type==='chaser'){ e.hp=22+wave*4; e.speed=128+wave*4; e.radius=11; }
     if(type==='swarm'){ e.hp=8+wave*2; e.speed=240+wave*5; e.radius=8; }
     if(type==='kamikaze'){ e.hp=14+wave*2; e.speed=205+wave*5; e.radius=9; }
@@ -931,7 +934,7 @@
     e.active=true; e.x=player.x+Math.cos(a)*d; e.y=player.y+Math.sin(a)*d; e.vx=0; e.vy=0;
     e.type='capital'; e.shootCd=1.2;
     e.hp=450+wave*90; e.maxHp=e.hp; e.speed=45; e.radius=55; // lenta, pesada, muito HP
-    e.hullAngle=e.turretAngle=Math.atan2(player.y-e.y, player.x-e.x); e.recoil=0; // casco e canhão nascem virados para o jogador
+    e.hullAngle=e.turretAngle=Math.atan2(player.y-e.y, player.x-e.x); e.recoil=0; e.angle=e.hullAngle; // casco e canhão nascem virados para o jogador
     e.artId = wave>=9 ? 'tier7-ship1' : wave>=6 ? 'tier5-ship1' : 'tier3-ship1'; // Orion / Apollo / Behemoth
     e.capSize = Math.min(220, 150+wave*5); // mesmo tamanho da nave do jogador (~150px na onda 3)
     e.dmgSpots=[]; // marcas de dano localizadas (SOLFALL)
@@ -1019,6 +1022,7 @@
     if(e.key.toLowerCase()==='p' && running) togglePause();
     if(e.key.toLowerCase()==='z' && running) toggleZoom();
     if(e.key.toLowerCase()==='f' && running) toggleFullscreen();
+    if(e.key==='Shift' && !e.repeat && running) toggleSupercruise(); // Shift liga/desliga o supercruzeiro (modelo Orbital)
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
   });
   window.addEventListener('keyup', e=>{ keys[e.key.toLowerCase()]=false; if(e.key===' ') keys['space']=false; });
@@ -1038,15 +1042,14 @@
   joyEl.addEventListener('touchcancel', joyTouchEnd); // toque interrompido (gesto do sistema, dedo fora da tela): também solta o joystick
   window.addEventListener('touchend', joyTouchEnd); // dedo levantado fora do joystick: só solta se for o toque do joystick
   window.addEventListener('pointerup', e=>{ if(joyTouchId===null || e.pointerId===joyTouchId){ if(joy.active) joyReset(); } }); // pointerup não carrega identifier de toque: só solta se não houver toque de joystick ativo
-  window.addEventListener('touchend', e=>{ if(e.touches.length===0){ joyReset(); firingMobile=false; fireTouchId=null; boostingMobile=false; boostTouchId=null; } }); // rede de segurança: se nenhum dedo está na tela, nenhum input pode ficar preso
-  window.addEventListener('touchcancel', e=>{ if(e.touches.length===0){ joyReset(); firingMobile=false; fireTouchId=null; boostingMobile=false; boostTouchId=null; } });
-  window.addEventListener('blur', ()=>{ for(const k in keys) keys[k]=false; joyReset(); firingMobile=false; fireTouchId=null; boostingMobile=false; boostTouchId=null; }); // perder o foco limpa tudo: tecla presa ('d' = 90° para a direita) não pode segurar o casco
+  window.addEventListener('touchend', e=>{ if(e.touches.length===0){ joyReset(); firingMobile=false; fireTouchId=null; } }); // rede de segurança: se nenhum dedo está na tela, nenhum input pode ficar preso
+  window.addEventListener('touchcancel', e=>{ if(e.touches.length===0){ joyReset(); firingMobile=false; fireTouchId=null; } });
+  window.addEventListener('blur', ()=>{ for(const k in keys) keys[k]=false; joyReset(); firingMobile=false; fireTouchId=null; }); // perder o foco limpa tudo: tecla presa ('d' = 90° para a direita) não pode segurar o casco
   $('btnFire').addEventListener('touchstart', e=>{ const t=e.changedTouches[0]; fireTouchId=t.identifier; firingMobile=true; e.preventDefault(); }, {passive:false});
   $('btnFire').addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===fireTouchId){ firingMobile=false; fireTouchId=null; } } });
   $('btnFire').addEventListener('touchcancel', e=>{ for(const t of e.changedTouches){ if(t.identifier===fireTouchId){ firingMobile=false; fireTouchId=null; } } });
-  $('btnBoost').addEventListener('touchstart', e=>{ const t=e.changedTouches[0]; boostTouchId=t.identifier; boostingMobile=true; e.preventDefault(); }, {passive:false});
-  $('btnBoost').addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===boostTouchId){ boostingMobile=false; boostTouchId=null; } } });
-  $('btnBoost').addEventListener('touchcancel', e=>{ for(const t of e.changedTouches){ if(t.identifier===boostTouchId){ boostingMobile=false; boostTouchId=null; } } });
+  $('btnBoost').addEventListener('touchstart', e=>{ toggleSupercruise(); e.preventDefault(); }, {passive:false}); // toque alterna o supercruzeiro (não é mais segurar para turbo)
+  $('btnBoost').addEventListener('click', ()=>toggleSupercruise()); // clique do mouse (desktop): o touchstart com preventDefault já suprime o click sintético no celular, então não alterna duas vezes
 
   // ---------- Canhões da base ----------
   let _cannonSig='';
@@ -1111,6 +1114,13 @@
     const b=$('zoomBtn'); if(b) b.textContent=player.zoomOut?'🔍 Zoom: Amplo':'🔍 Zoom: Normal';
     showToast(player.zoomOut?'🔍 Zoom amplo ligado — visão mais ampla do combate':'🔍 Zoom normal'); updateHUD();
   }
+  function toggleSupercruise(){ // supercruzeiro (modelo Orbital): alterna velocidade 6x, aceleração 1.5x e giro 0.65x
+    if(!running) return;
+    player.supercruise=!player.supercruise;
+    const b=$('btnBoost'); if(b) b.classList.toggle('on', player.supercruise);
+    showToast(player.supercruise?'🚀 SUPERCRUZEIRO 6x ATIVADO':'Supercruzeiro desativado');
+    beep(player.supercruise?880:440,0.08,'sine',0.05);
+  }
 
   // ---------- Base / Loja ----------
   function openBase(){ docked=true; $('baseOverlay').classList.remove('hidden'); updateHUD(); beep(520,0.12,'sine',0.06); }
@@ -1125,8 +1135,8 @@
 
   // ---------- Fluxo ----------
   function resetGame(){
-    player.x=0;player.y=0;player.vx=0;player.vy=0;player.angle=-Math.PI/2;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='type03-main-cannon-tier01';player.cannonsOwned=['type03-main-cannon-tier01'];player.slotCannons={S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null};player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; boostCur=1;
-    joyReset(); firingMobile=false; boostingMobile=false; fireTouchId=null; boostTouchId=null; player.thrustFrac=0; for(const k in keys) keys[k]=false; // reinício limpo: casco para cima, sem joystick/tecla/tiro presos da partida anterior
+    player.x=0;player.y=0;player.vx=0;player.vy=0;player.angle=-Math.PI/2;player.turretAngle=-Math.PI/2;player.recoil=0;player.hp=100;player.maxHp=100;player.shield=50;player.maxShield=50;player.shieldRegen=6;player.speed=235;player.damage=16;player.fireRate=170;player.minerals=0;player.score=0;player.evo=0;player.tier=1;player.shipFile='tier1-vanguard';player.owned=['tier1-vanguard'];player.cannonId='type03-main-cannon-tier01';player.cannonsOwned=['type03-main-cannon-tier01'];player.slotCannons={S1:'type03-main-cannon-tier01',S2:null,S3:null,S4:null};player.zoomOut=false;player.radius=15;camZoom=1.08; _treeSig=''; _cannonSig=''; sysDmg=0; player.angVel=0;player.turnRcs=0;player.brakeRcs=0;player.supercruise=false;
+    joyReset(); firingMobile=false; fireTouchId=null; player.thrustFrac=0; for(const k in keys) keys[k]=false; const _bb=$('btnBoost'); if(_bb) _bb.classList.remove('on'); // reinício limpo: casco para cima, sem joystick/tecla/tiro presos da partida anterior, supercruzeiro desligado
     destroyed.clear(); chunks.clear();
     [...bullets,...eBullets,...particles,...pickups,...enemies,...debris].forEach(o=>{ o.active=false; if(o.dmgSpots) o.dmgSpots.length=0; }); player.dmgSpots=[];
     gameOver=false; docked=false; paused=false; ensureChunks(0,0); startWave(1); updateHUD();
@@ -1168,44 +1178,57 @@
     // Estrela cadente ocasional (VFX de imensidão)
     starTimer-=dt; if(starTimer<=0 && !shootingStar){ shootingStar={x:player.x+(Math.random()-0.5)*1600,y:player.y+(Math.random()-0.5)*1200,vx:520+Math.random()*300,vy:180+Math.random()*120,life:1.1}; starTimer=5+Math.random()*7; }
     if(shootingStar){ shootingStar.x+=shootingStar.vx*dt; shootingStar.y+=shootingStar.vy*dt; shootingStar.life-=dt; if(shootingStar.life<=0) shootingStar=null; }
-    // Movimento
+    // Movimento (modelo Orbital Dreadnought): o casco só vira com o leme (A/D ou joystick) e o empuxo só sai pelo bico — sem strafe, sem caranguejo; a nave precisa virar para ir a algum lugar
     if(!joy.active){ joy.dx=0; joy.dy=0; } else if(joyTouchId===null){ joyReset(); } // sanitizador por frame: joystick inativo não pode ter dx/dy; ativo sem toque rastreado é estado inconsistente — sem isso um valor preso vira o casco para a direita
-    let ax=0, ay=0;
-    if(keys['w']||keys['arrowup']) ay-=1; if(keys['s']||keys['arrowdown']) ay+=1;
-    if(keys['a']||keys['arrowleft']) ax-=1; if(keys['d']||keys['arrowright']) ax+=1;
-    if(joy.active){ ax+=joy.dx; ay+=joy.dy; }
-    const boostTarget = (keys['shift']||boostingMobile) ? 1.55 : 1;
-    boostCur += (boostTarget-boostCur)*Math.min(1,dt*2.2); // turbo sobe devagar (pesado)
-    const boost=boostCur;
-    const tierFactor=Math.max(0.65, 1-(player.tier-1)*0.04); // tiers altos = nave maior e mais pesada
-    const mag=len(ax,ay); let _inputMag=0, _desiredHeading=null;
-    if(mag>0.15){ _desiredHeading=Math.atan2(ay,ax); _inputMag=Math.min(mag,1); ax/= (mag>1?mag:1); ay/=(mag>1?mag:1); // zona morta 0.15: resíduo do joystick (ex. dx 0.02) não conta como input
-      // Empuxo pesado e omnidirecional (como no início): acelera direto na direção pedida; o pouco atrito mantém a deriva/inércia
-      const _th=380*tierFactor*boost*dt;
-      player.vx+=ax*_th; player.vy+=ay*_th; }
-    player.vx*=Math.pow(0.35,dt); player.vy*=Math.pow(0.35,dt); // pouco atrito = deriva/inércia forte
-    const spd=len(player.vx,player.vy); const maxSpd=player.speed*boost;
-    player.thrustFrac=clamp(Math.max(_inputMag, spd/maxSpd),0,1); // propulsor acompanha a velocidade/empuxo: 0 parado (stand by), 1 velocidade máxima
-    if(spd>maxSpd){ player.vx=player.vx/spd*maxSpd; player.vy=player.vy/spd*maxSpd; }
+    const _sc=player.supercruise;
+    const maxSpd=player.speed*(_sc?6.0:1.0); // velocidade máxima do tier (235 + (tier-1)*8); supercruzeiro x6
+    const accel=maxSpd*(_sc?1.5:2.1); // aceleração proporcional à velocidade máxima
+    const turnSpd=Math.max(0.5, 2.8-(player.tier-1)*0.25)*(_sc?0.65:1.0); // giro por tier: Tier 1 = 2.8 rad/s, Tier 10 = 0.55 rad/s; supercruzeiro gira 35% mais devagar
+    let rotIn=0, thrIn=0;
+    if(keys['a']||keys['arrowleft']) rotIn-=1;
+    if(keys['d']||keys['arrowright']) rotIn+=1;
+    if(keys['w']||keys['arrowup']) thrIn+=1;
+    if(keys['s']||keys['arrowdown']) thrIn-=1;
+    const _joyMag=Math.hypot(joy.dx,joy.dy); // Math.hypot, não len(): len() retorna 1 quando o vetor é zero e o joystick parado viraria input
+    if(joy.active && _joyMag>0.15){ // zona morta 0.15: resíduo do joystick (ex. dx 0.02) não conta como input
+      const desAng=Math.atan2(joy.dy,joy.dx); // convenção nossa: 0=direita, -PI/2=cima; o bico é (cos a, sin a)
+      rotIn=clamp(normAng(desAng-player.angle)*2.5,-1,1); // leme proporcional: quanto maior o erro de rumo, mais forte o casco vira
+      thrIn=clamp(_joyMag,0,1); // empuxo pela distância do stick
+    }
+    player.turnRcs=rotIn; player.brakeRcs=thrIn<0?1:0;
+    player.angVel=lerp(player.angVel, rotIn*turnSpd, clamp(dt*6.5,0,1)); // velocidade angular sobe e desce devagar, nunca dá tranco
+    player.angle=normAng(player.angle+player.angVel*dt); // sem input o angVel decai a 0 e o bico fica exatamente onde foi solto — nunca volta sozinho para a direita
+    const fx=Math.cos(player.angle), fy=Math.sin(player.angle); // empuxo só pelo bico
+    if(thrIn>0){ player.vx+=fx*accel*thrIn*dt; player.vy+=fy*accel*thrIn*dt; }
+    else if(thrIn<0){ player.vx-=fx*accel*0.55*dt; player.vy-=fy*accel*0.55*dt; } // ré: 55% do empuxo
+    else { const drag=Math.pow(0.45,dt); player.vx*=drag; player.vy*=drag; } // sem empuxo: só o arrasto freia a deriva
+    let spd=len(player.vx,player.vy);
+    if(spd>maxSpd){ player.vx=player.vx/spd*maxSpd; player.vy=player.vy/spd*maxSpd; spd=maxSpd; }
     player.x+=player.vx*dt; player.y+=player.vy*dt;
+    player.thrustFrac=clamp(Math.max(Math.abs(thrIn), spd/maxSpd),0,1); // propulsor acompanha o empuxo/velocidade: 0 parado (stand by), 1 velocidade máxima
+    // RCS: jatos laterais quando o casco está virando (visual, como no Orbital)
+    _rcsTimer-=dt;
+    if(Math.abs(player.angVel)>0.2 && _rcsTimer<=0){ _rcsTimer=0.16;
+      const _rx=-Math.sin(player.angle), _ry=Math.cos(player.angle); // lado direito do casco
+      const _hl=shipNose()*0.7, _hw2=shipNose()*0.42, _s=player.angVel>0?1:-1; // virando para a direita: jato na proa esquerda e na popa direita (e o inverso para a esquerda)
+      spawnParticles(player.x+fx*_hl-_rx*_s*_hw2, player.y+fy*_hl-_ry*_s*_hw2, '#9fd8ff', 1, 14);
+      spawnParticles(player.x-fx*_hl+_rx*_s*_hw2, player.y-fy*_hl+_ry*_s*_hw2, '#9fd8ff', 1, 14);
+    }
     sysDmg=Math.max(0, sysDmg - dt*7); // sistemas se recuperam devagar
     player.recoil=Math.max(0, player.recoil - 60*dt); // recuo do canhão volta devagar
-    if(spd>20) spawnParticles(player.x-Math.cos(player.angle)*shipNose(), player.y-Math.sin(player.angle)*shipNose(), boost>1?'#ffd23f':'#38e1ff', Math.max(1,Math.round(shipScale()*(0.3+0.7*player.thrustFrac))), (22+shipScale()*8)*(0.5+0.5*player.thrustFrac)); // rastro sai da popa e acompanha a velocidade
+    if(spd>20) spawnParticles(player.x-Math.cos(player.angle)*shipNose(), player.y-Math.sin(player.angle)*shipNose(), player.supercruise?'#ffd23f':'#38e1ff', Math.max(1,Math.round(shipScale()*(0.3+0.7*player.thrustFrac))), (22+shipScale()*8)*(0.5+0.5*player.thrustFrac)); // rastro sai da popa e acompanha a velocidade
     if(player.hp/player.maxHp<0.25 && Math.random()<dt*8){ spawnSmoke(player.x,player.y,1); spawnParticles(player.x,player.y,'#ffb347',1,40); } // casco crítico: fumaça e faíscas contínuas
 
     // Mira automática: o canhão mira sozinho no inimigo mais próximo (até 800px) em todas as plataformas
     const isCoarse = window.matchMedia('(pointer:coarse)').matches;
-    const _hullTf=Math.max(0.65, 1-(player.tier-1)*0.04), _hullTurn=1.0*_hullTf; // casco pesado: mais devagar nos tiers altos
-    const _turnHull=(ta, rate)=>{ const _r=rate||_hullTurn; const diff=Math.atan2(Math.sin(ta-player.angle), Math.cos(ta-player.angle)); player.angle+=clamp(diff,-_r*dt,_r*dt); };
-    const _turnTurret=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.turretAngle), Math.cos(ta-player.turretAngle)); player.turretAngle+=clamp(diff,-6*dt,6*dt); };
+    const _turnTurret=(ta)=>{ const diff=Math.atan2(Math.sin(ta-player.turretAngle), Math.cos(ta-player.turretAngle)); player.turretAngle+=clamp(diff,-6*dt,6*dt); }; // giro do canhão com taxa limitada (6 rad/s); o canhão nunca vira o casco
     let _aimAngle=player.angle, _autoTarget=null, _bd=1e12;
     enemies.forEach(e=>{ if(!e.active) return; const d=dist2(e.x,e.y,player.x,player.y); if(d<_bd){_bd=d;_autoTarget=e;} });
     if(_autoTarget && _bd<800*800) _aimAngle=Math.atan2(_autoTarget.y-player.y,_autoTarget.x-player.x); // inimigo perto: prioridade sobre o mouse
     else if(isCoarse){ _aimAngle=player.angle; } // mobile sem inimigo: o canhão acompanha o CASCO (não a deriva) — ao soltar o joystick, casco e canhão ficam congelados juntos, nada se mexe sozinho
     else _aimAngle=Math.atan2((cam.y+mouse.y/camZoom)-player.y,(cam.x+mouse.x/camZoom)-player.x); // sem inimigo: mouse (desktop)
-    if(_desiredHeading!==null) _turnHull(_desiredHeading, 6.0*_hullTf); // com input: bico segue o cursor do joystick de perto (6.0 rad/s); sem input o casco fica congelado onde foi solto — nunca vira sozinho para a direita
     _turnTurret(_aimAngle); // canhão mira automático no inimigo mesmo com o casco parado
-    DBG.joy=joy.active; DBG.dx=joy.dx; DBG.dy=joy.dy; DBG.des=_desiredHeading; DBG.hull=player.angle; DBG.spd=spd; DBG.tur=player.turretAngle; // diagnóstico do painel Debug
+    DBG.joy=joy.active; DBG.dx=joy.dx; DBG.dy=joy.dy; DBG.rot=rotIn; DBG.thr=thrIn; DBG.angVel=player.angVel; DBG.turn=turnSpd; DBG.sc=player.supercruise; DBG.hull=player.angle; DBG.spd=spd; DBG.tur=player.turretAngle; // diagnóstico do painel Debug
 
     // Tiro
     const wantFire = mouse.down || keys['space'] || firingMobile;
@@ -1255,10 +1278,11 @@
       const keep = e.type==='capital'?350: e.type==='tank'?300: e.type==='chaser'?190:0;
       let mx=dx/d, my=dy/d;
       if(d<keep){ mx=-mx*0.6; my=-my*0.6; }
-      // desvia leve de asteroides
-      e.vx += mx*e.speed*2.2*dt; e.vy += my*e.speed*2.2*dt;
-      e.vx*=Math.pow(0.08,dt); e.vy*=Math.pow(0.08,dt);
+      // direção (modelo Orbital): a velocidade interpola para a direção desejada, em vez de ser empurrada — movimento suave e pesado
+      const _ek=clamp(dt*2.5,0,1);
+      e.vx=lerp(e.vx, mx*e.speed, _ek); e.vy=lerp(e.vy, my*e.speed, _ek);
       const es=len(e.vx,e.vy); if(es>e.speed){ e.vx=e.vx/es*e.speed; e.vy=e.vy/es*e.speed; }
+      if(es>10) e.angle=Math.atan2(e.vy,e.vx); // o bico do inimigo segue a velocidade dele (convenção nossa: 0=direita)
       e.x+=e.vx*dt; e.y+=e.vy*dt;
       e.shootCd-=dt;
       if(e.type==='capital'){
@@ -1326,7 +1350,9 @@
     debris.forEach(d=>{ if(!d.active) return; d.life-=dt; if(d.life<=0){ d.active=false; return; } d.x+=d.vx*dt; d.y+=d.vy*dt; d.rot+=d.vr*dt; d.vx*=Math.pow(0.5,dt); d.vy*=Math.pow(0.5,dt); });
 
     const viewW=W/camZoom, viewH=H/camZoom;
-    cam.x = player.x - viewW/2; cam.y = player.y - viewH/2;
+    // Câmera com look-ahead da velocidade (modelo Orbital): mira um pouco à frente do rumo, suavizada
+    cam.x=lerp(cam.x, player.x+player.vx*0.14-viewW/2, clamp(dt*8,0,1));
+    cam.y=lerp(cam.y, player.y+player.vy*0.14-viewH/2, clamp(dt*8,0,1));
     updateHUDLight();
   }
   let hudTick=0;
@@ -1334,7 +1360,7 @@
     document.querySelector('#hpBar i').style.width=clamp(player.hp/player.maxHp*100,0,100)+'%';
     document.querySelector('#shBar i').style.width=clamp(player.shield/player.maxShield*100,0,100)+'%';
     $('hpText').textContent=Math.max(0,Math.ceil(player.hp)); $('shText').textContent=Math.max(0,Math.ceil(player.shield)); updateReloadUI(); updateDamageMonitor();
-    const dp=$('debugPanel'); if(dp && !dp.classList.contains('hidden')) dp.textContent='joystick: '+(DBG.joy?'SIM':'não')+'  dx '+DBG.dx.toFixed(2)+'  dy '+DBG.dy.toFixed(2)+'\n_desejado: '+(DBG.des===null?'—':Math.round(_deg360(DBG.des))+'°')+'\ncasco: '+Math.round(_deg360(DBG.hull))+'°  (0=dir 90=baixo 180=esq 270=cima)\nvelocidade: '+Math.round(DBG.spd)+'\ncanhão: '+Math.round(_deg360(DBG.tur))+'°'+'\ncolisão: '+(SHIP_MASK_BY_ID[player.shipFile]?'pixel (máscara pronta)':'círculo (máscara carregando)'); } }
+    const dp=$('debugPanel'); if(dp && !dp.classList.contains('hidden')) dp.textContent='joystick: '+(DBG.joy?'SIM':'não')+'  dx '+DBG.dx.toFixed(2)+'  dy '+DBG.dy.toFixed(2)+'\nleme: '+DBG.rot.toFixed(2)+'  empuxo: '+DBG.thr.toFixed(2)+'\nangVel: '+DBG.angVel.toFixed(2)+' rad/s  giro: '+DBG.turn.toFixed(2)+' rad/s'+'\nsupercruzeiro: '+(DBG.sc?'SIM':'não')+'\ncasco: '+Math.round(_deg360(DBG.hull))+'°  (0=dir 90=baixo 180=esq 270=cima)\nvelocidade: '+Math.round(DBG.spd)+'\ncanhão: '+Math.round(_deg360(DBG.tur))+'°'+'\ncolisão: '+(SHIP_MASK_BY_ID[player.shipFile]?'pixel (máscara pronta)':'círculo (máscara carregando)'); } }
 
   // ---------- Render (pixel art + zoom proporcional + VFX de imensidão) ----------
   function render(){
@@ -1443,7 +1469,7 @@
       if(d.life/d.max>0.5){ ctx.strokeStyle='rgba(255,159,67,.8)'; ctx.lineWidth=1; ctx.strokeRect(-d.size/2,-d.size/4,d.size,d.size/2); }
       ctx.restore(); }); ctx.globalAlpha=1;
     // Inimigos em pixel art
-    enemies.forEach(e=>{ if(!e.active) return; const x=e.x-cam.x,y=e.y-cam.y; if(x<-70||x>viewW+70||y<-70||y>viewH+70) return; const ang=Math.atan2(player.y-e.y,player.x-e.x);
+    enemies.forEach(e=>{ if(!e.active) return; const x=e.x-cam.x,y=e.y-cam.y; if(x<-70||x>viewW+70||y<-70||y>viewH+70) return; const ang=(e.angle!==undefined)?e.angle:Math.atan2(player.y-e.y,player.x-e.x); // caça/tanque voam na direção da velocidade deles (não mais virados para o jogador)
       if(e.type==='capital'){ // MINI-BOSS: nave capital do tamanho da nave do jogador, com arte de tier real
         const capSize=e.capSize||165, capArt=SHIP_ART_BY_ID[e.artId||'tier3-ship1'], _ha=e.hullAngle!==undefined?e.hullAngle:ang, _cta=e.turretAngle!==undefined?e.turretAngle:ang;
         ctx.save(); ctx.strokeStyle='rgba(255,77,109,.55)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(x,y,capSize*0.52,0,Math.PI*2); ctx.stroke(); ctx.restore();
@@ -1478,7 +1504,7 @@
       // chamas dos motores: múltiplas, atrás da nave, tamanho proporcional
       const enginesN = player.tier<=1?1 : player.tier<4?2 : player.tier<7?3 : 5;
       const _tf=player.thrustFrac||0, _flameLen=0.15+0.85*_tf; // parado = stand by (~15%, chama curta e fraca); andando = acompanha a velocidade
-      const flameBase=(9+Math.random()*7+(keys['shift']?11:0))*(0.8+shipScale()*0.35)*1.7*_flameLen;
+      const flameBase=(9+Math.random()*7+(player.supercruise?11:0))*(0.8+shipScale()*0.35)*1.7*_flameLen;
       const fT=Math.max(4, worldH*0.09)*(0.7+0.3*_tf); // espessura também acompanha a velocidade
       ctx.save(); ctx.translate(px2,py2); ctx.rotate(player.angle); ctx.globalAlpha=0.25+0.75*_tf; // stand by fraco, velocidade máxima brilhante
       for(let ei=0;ei<enginesN;ei++){ const off = enginesN===1?0 : (ei-(enginesN-1)/2)*(worldW*0.16); const fl=flameBase*(0.75+Math.random()*0.45);
