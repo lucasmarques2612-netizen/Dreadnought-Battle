@@ -580,7 +580,7 @@
   let wave=1, waveState='combat', waveTimer=0, enemiesLeftToSpawn=0, spawnTimer=0;
   let waveTotal=0, spawnedCount=0, capitalSpawned=0, capitalTarget=0, capitalThresholds=[]; // mini-boss: naves capitais por onda
   let keys={}, mouse={x:W/2,y:H/2-100,down:false};
-  let joy={active:false,dx:0,dy:0}; let firingMobile=false, boostingMobile=false;
+  let joy={active:false,dx:0,dy:0}; let joyTouchId=null; let firingMobile=false, boostingMobile=false; let fireTouchId=null, boostTouchId=null; // IDs dos toques: sem eles, o primeiro toque da lista misturava o dedo do joystick com o dedo do ATIRAR/TURBO (o botão fica à direita, então o joystick lia dx positivo e a nave virava sozinha para a direita)
   let nearBase=null;
   let time=0, fps=60, fpsAcc=0, fpsCount=0, fpsTimer=0;
   let sysDmg=0, lastHitAt=-99, boostCur=1; // sysDmg: dano aos sistemas (motor/arma) — sobe ao levar dano, recupera com o tempo
@@ -907,18 +907,21 @@
   // Joystick
   const joyEl=$('joystick'), stickEl=$('stick');
   function joyMove(t){ const r=joyEl.getBoundingClientRect(); const cx=r.left+r.width/2, cy=r.top+r.height/2; let dx=t.clientX-cx, dy=t.clientY-cy; const d=len(dx,dy); const max=38; if(d>max){ dx=dx/d*max; dy=dy/d*max; } stickEl.style.transform='translate(calc(-50% + '+dx+'px), calc(-50% + '+dy+'px))'; joy.dx=dx/max; joy.dy=dy/max; }
-  function joyReset(){ joy.active=false; joy.dx=0; joy.dy=0; stickEl.style.transform='translate(-50%,-50%)'; } // soltar o joystick trava o casco: sem input, sem giro
-  joyEl.addEventListener('touchstart', e=>{ joy.active=true; joyMove(e.touches[0]); e.preventDefault(); }, {passive:false});
-  joyEl.addEventListener('touchmove', e=>{ if(joy.active) joyMove(e.touches[0]); e.preventDefault(); }, {passive:false});
-  joyEl.addEventListener('touchend', joyReset);
-  joyEl.addEventListener('touchcancel', joyReset); // toque interrompido (gesto do sistema, dedo fora da tela): também solta o joystick
-  window.addEventListener('touchend', ()=>{ if(joy.active) joyReset(); }); // dedo levantado fora do joystick
-  window.addEventListener('pointerup', ()=>{ if(joy.active) joyReset(); });
+  function joyReset(){ joy.active=false; joy.dx=0; joy.dy=0; joyTouchId=null; stickEl.style.transform='translate(-50%,-50%)'; } // soltar o joystick trava o casco: sem input, sem giro
+  function joyTouchEnd(e){ for(const t of e.changedTouches){ if(t.identifier===joyTouchId){ joyReset(); return; } } } // só solta o joystick se o toque que terminou for o do joystick (outro dedo, ex. ATIRAR, não pode soltar nem roubar o joystick)
+  joyEl.addEventListener('touchstart', e=>{ if(joy.active) return; const t=e.changedTouches[0]; joyTouchId=t.identifier; joy.active=true; joyMove(t); e.preventDefault(); }, {passive:false});
+  joyEl.addEventListener('touchmove', e=>{ if(!joy.active) return; for(const t of e.changedTouches){ if(t.identifier===joyTouchId){ joyMove(t); break; } } e.preventDefault(); }, {passive:false});
+  joyEl.addEventListener('touchend', joyTouchEnd);
+  joyEl.addEventListener('touchcancel', joyTouchEnd); // toque interrompido (gesto do sistema, dedo fora da tela): também solta o joystick
+  window.addEventListener('touchend', joyTouchEnd); // dedo levantado fora do joystick: só solta se for o toque do joystick
+  window.addEventListener('pointerup', e=>{ if(joyTouchId===null || e.pointerId===joyTouchId){ if(joy.active) joyReset(); } }); // pointerup não carrega identifier de toque: só solta se não houver toque de joystick ativo
   window.addEventListener('blur', ()=>{ if(joy.active) joyReset(); });
-  $('btnFire').addEventListener('touchstart', e=>{ firingMobile=true; e.preventDefault(); }, {passive:false});
-  $('btnFire').addEventListener('touchend', ()=>firingMobile=false);
-  $('btnBoost').addEventListener('touchstart', e=>{ boostingMobile=true; e.preventDefault(); }, {passive:false});
-  $('btnBoost').addEventListener('touchend', ()=>boostingMobile=false);
+  $('btnFire').addEventListener('touchstart', e=>{ const t=e.changedTouches[0]; fireTouchId=t.identifier; firingMobile=true; e.preventDefault(); }, {passive:false});
+  $('btnFire').addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===fireTouchId){ firingMobile=false; fireTouchId=null; } } });
+  $('btnFire').addEventListener('touchcancel', e=>{ for(const t of e.changedTouches){ if(t.identifier===fireTouchId){ firingMobile=false; fireTouchId=null; } } });
+  $('btnBoost').addEventListener('touchstart', e=>{ const t=e.changedTouches[0]; boostTouchId=t.identifier; boostingMobile=true; e.preventDefault(); }, {passive:false});
+  $('btnBoost').addEventListener('touchend', e=>{ for(const t of e.changedTouches){ if(t.identifier===boostTouchId){ boostingMobile=false; boostTouchId=null; } } });
+  $('btnBoost').addEventListener('touchcancel', e=>{ for(const t of e.changedTouches){ if(t.identifier===boostTouchId){ boostingMobile=false; boostTouchId=null; } } });
 
   // ---------- Canhões da base ----------
   let _cannonSig='';
